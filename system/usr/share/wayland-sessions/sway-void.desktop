@@ -1,0 +1,6 @@
+[Desktop Entry]
+Name=Sway (Void)
+Comment=Sway com dbus-run-session, pipewire e polkit (sem systemd)
+Exec=/usr/local/bin/sway-void
+Type=Application
+DesktopNames=sway

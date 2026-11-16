@@ -1,0 +1,27 @@
+#!/bin/sh
+# Desfaz o MacTahoe-gtk-theme e devolve o adw-gtk3-dark.
+# Nao precisa de root: tudo que o tema toca fica na home.
+set -e
+B="$HOME/.local/share/backup-gtk-antes-mactahoe"
+[ -d "$B" ] || { echo "ERRO: backup nao encontrado em $B" >&2; exit 1; }
+
+echo ">> restaurando a configuracao GTK"
+rm -rf "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"
+cp -a "$B/gtk-3.0" "$HOME/.config/gtk-3.0"
+cp -a "$B/gtk-4.0" "$HOME/.config/gtk-4.0"
+cp -a "$B/gtkrc-2.0" "$HOME/.gtkrc-2.0"
+
+echo ">> removendo os temas MacTahoe de ~/.themes"
+# O README avisa que o "install.sh -r" pode NAO limpar o gtk-4.0; por isso a
+# restauracao acima vem primeiro e e feita por copia do backup, nao pelo script deles.
+rm -rf "$HOME"/.themes/MacTahoe* 2>/dev/null || true
+rmdir "$HOME/.themes" 2>/dev/null || true
+
+echo ">> devolvendo os valores do gsettings"
+gsettings set org.gnome.desktop.interface gtk-theme 'Adwaita' 2>/dev/null || true
+gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+
+echo
+echo "Pronto. Tema de janela de volta ao adw-gtk3-dark."
+echo "Os icones MacTahoe-grey-dark NAO foram tocados - continuam valendo."
+echo "Feche e abra os aplicativos GTK para ver o efeito."

@@ -1,0 +1,195 @@
+#!/usr/bin/env -S python3 -u
+"""Leva o avatar do Noctalia para o AccountsService, que e de onde o greeter
+le a foto do usuario na tela de login.
+
+Por que isso existe: o Noctalia tem hooks para wallpaper, cores e modo do tema,
+mas NAO tem hook de avatar (os nomes validos sao wallpaper_changed,
+colors_changed, theme_mode_changed, battery_percentage_changed,
+power_profile_changed). Entao trocar a foto na barra nunca chegava no greeter.
+
+Nao precisa de root: a politica polkit org.freedesktop.accounts.change-own-user-data
+tem allow_active=yes, ou seja, o proprio usuario pode definir o proprio icone.
+
+A imagem e normalizada para PNG 512x512 (quadrado, recortado pelo centro) em
+~/.cache/noctalia-avatar.png. Esse caminho estavel serve a DOIS consumidores:
+  - o AccountsService, via SetIconFile (foto do greeter);
+  - o [widget.user] da barra, cujo custom_image aponta para ele.
+O custom_button da barra nao le o avatar_path sozinho, entao sem esse caminho fixo
+a barra ficaria presa na foto antiga enquanto o greeter mostrava a nova.
+"""
+import glob
+import hashlib
+import os
+import re
+import subprocess
+import sys
+import tomllib
+
+ESTADO = os.path.expanduser("~/.local/state/noctalia/settings.toml")
+CONFIG = os.path.expanduser("~/.config/noctalia/config.toml")
+CACHE = os.path.expanduser("~/.cache")
+PADRAO_BARRA = "noctalia-avatar-*.png"   # o nome carrega um hash; ver aplicar_na_barra()
+QUADRADA = os.path.expanduser("~/.cache/noctalia-avatar-square.png")  # AccountsService
+# O greeter do SDDM roda como usuario "sddm", que NAO entra em /home/arthur
+# (drwx------). Por isso a face vai para um diretorio compartilhado; o
+# /usr/share/sddm/faces/arthur.face.icon e um link para ca.
+FACE_SDDM = "/var/lib/sddm-ricing/avatar.png"
+LADO_FACE = 256
+LADO = 512
+
+
+def avatar_configurado():
+    # O settings.toml (estado vivo) sobrepoe o config.toml; ver a mesma regra que
+    # vale para a paleta de cores.
+    for caminho in (ESTADO, CONFIG):
+        try:
+            with open(caminho, "rb") as f:
+                valor = tomllib.load(f).get("shell", {}).get("avatar_path")
+        except (OSError, tomllib.TOMLDecodeError):
+            continue
+        if valor:
+            return os.path.expanduser(valor)
+    return None
+
+
+def normalizar(origem):
+    """Gera as duas versoes e devolve (redonda, quadrada).
+
+    A barra desenha o custom_image como esta, sem mascara - se a imagem for
+    quadrada, o avatar aparece quadrado. Por isso a versao da barra leva a
+    mascara circular embutida no canal alfa. O greeter recebe a quadrada, que
+    e o formato que o AccountsService ja guardava e que comprovadamente funciona.
+    """
+    from PIL import Image, ImageDraw
+
+    with Image.open(origem) as img:
+        img = img.convert("RGBA")
+        # recorte central para quadrado, depois reduz
+        lado = min(img.size)
+        esq = (img.width - lado) // 2
+        topo = (img.height - lado) // 2
+        img = img.crop((esq, topo, esq + lado, topo + lado))
+        img = img.resize((LADO, LADO), Image.LANCZOS)
+
+        os.makedirs(CACHE, exist_ok=True)
+        img.save(QUADRADA, "PNG")
+
+        # mascara circular suavizada: desenha em 4x e reduz, senao a borda serrilha
+        escala = 4
+        mascara = Image.new("L", (LADO * escala, LADO * escala), 0)
+        ImageDraw.Draw(mascara).ellipse(
+            (0, 0, LADO * escala - 1, LADO * escala - 1), fill=255
+        )
+        mascara = mascara.resize((LADO, LADO), Image.LANCZOS)
+
+        # face do SDDM: 256x256, quadrada. O proprio tema aplica a mascara
+        # circular (shape = "circle" em [LoginScreen.LoginArea.Avatar]).
+        if os.path.isdir(os.path.dirname(FACE_SDDM)):
+            try:
+                face = img.resize((LADO_FACE, LADO_FACE), Image.LANCZOS).convert("RGB")
+                temp = FACE_SDDM + ".parcial"
+                face.save(temp, "PNG")
+                os.chmod(temp, 0o644)
+                os.replace(temp, FACE_SDDM)
+            except OSError as e:
+                print("[avatar-sync] nao gravei a face do SDDM: %s" % e,
+                      file=sys.stderr)
+
+        redonda = img.copy()
+        redonda.putalpha(mascara)
+
+        # O nome carrega um hash do conteudo. O Noctalia guarda a imagem em cache
+        # pelo CAMINHO: reescrever o mesmo arquivo nao troca o avatar na barra,
+        # nem com config-reload. Mudando o nome, ele e obrigado a reler.
+        import io
+        buf = io.BytesIO()
+        redonda.save(buf, "PNG")
+        dados = buf.getvalue()
+        hash8 = hashlib.sha256(dados).hexdigest()[:8]
+        destino = os.path.join(CACHE, "noctalia-avatar-%s.png" % hash8)
+        with open(destino, "wb") as f:
+            f.write(dados)
+
+    return destino, QUADRADA
+
+
+def aplicar(caminho):
+    subprocess.run(
+        [
+            "gdbus", "call", "--system",
+            "--dest", "org.freedesktop.Accounts",
+            "--object-path", "/org/freedesktop/Accounts/User%d" % os.getuid(),
+            "--method", "org.freedesktop.Accounts.User.SetIconFile",
+            caminho,
+        ],
+        check=True,
+        stdout=subprocess.DEVNULL,
+    )
+
+
+def aplicar_na_barra(caminho):
+    """Aponta [widget.user].custom_image para o arquivo recem-gerado.
+
+    O widget da barra e um custom_button: ele nao le o [shell] avatar_path.
+    Reescrevemos a linha no config.toml e recarregamos. Tambem apagamos as
+    imagens antigas, senao o ~/.cache acumula um png por troca de foto.
+    """
+    cfg = CONFIG
+    try:
+        with open(cfg, encoding="utf-8") as f:
+            texto = f.read()
+    except OSError as e:
+        print("[avatar-sync] nao consegui ler %s: %s" % (cfg, e), file=sys.stderr)
+        return
+
+    linha = 'custom_image = "%s"' % caminho.replace(os.path.expanduser("~"), "~")
+    novo, n = re.subn(
+        r'^custom_image = "[^"]*noctalia-avatar[^"]*\.png"$',
+        linha.replace("\\", "\\\\"),
+        texto,
+        count=1,
+        flags=re.M,
+    )
+    if n == 0:
+        print("[avatar-sync] aviso: nao achei a linha custom_image do avatar "
+              "no config.toml; a barra nao sera atualizada", file=sys.stderr)
+        return
+    if novo == texto:
+        return  # ja estava apontando para este arquivo
+
+    with open(cfg, "w", encoding="utf-8") as f:
+        f.write(novo)
+    subprocess.run(["noctalia", "msg", "config-reload"],
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+    for antigo in glob.glob(os.path.join(CACHE, PADRAO_BARRA)):
+        if antigo != caminho:
+            try:
+                os.remove(antigo)
+            except OSError:
+                pass
+
+
+def main():
+    origem = avatar_configurado()
+    if not origem:
+        print("[avatar-sync] nenhum avatar_path configurado", file=sys.stderr)
+        return 1
+    if not os.path.isfile(origem):
+        print("[avatar-sync] arquivo nao existe: %s" % origem, file=sys.stderr)
+        return 1
+    redonda = None
+    try:
+        redonda, quadrada = normalizar(origem)
+    except Exception as e:
+        print("[avatar-sync] falha ao converter (%s); usando o original" % e, file=sys.stderr)
+        quadrada = origem
+    aplicar(quadrada)
+    if redonda:
+        aplicar_na_barra(redonda)
+    print("[avatar-sync] ok: %s" % origem)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

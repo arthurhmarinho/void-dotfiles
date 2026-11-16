@@ -1,0 +1,4 @@
+[Icon Theme]
+Name=Default
+Comment=Aponta o tema "default" do xcursor para o capitaine-cursors
+Inherits=capitaine-cursors

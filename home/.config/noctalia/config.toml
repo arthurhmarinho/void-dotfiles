@@ -1,0 +1,200 @@
+[shell]
+avatar_path = "~/Pictures/avatar.png"
+polkit_agent = true   # o polkit-gnome do wrapper morre (sobe antes do compositor); este sobe com o shell
+font_family  = "JetBrainsMono Nerd Font"
+
+[shell.panel]
+# ATENCAO: painel "attached" herda o [bar.*] background_opacity, que aqui e 0.0 — ficava
+# literalmente vazado, mostrando a janela de tras. Painel "floating" (= detached no codigo)
+# pega a opacidade do transparency_mode e nao da barra, entao a barra segue transparente.
+# open_near_click = true FORCA o modo colado mesmo com placement floating: tem que ser false.
+transparency_mode              = "solid"     # solid | soft | glass
+control_center_placement       = "attached"
+wallpaper_placement            = "floating"
+session_placement              = "floating"
+# control_center_position nao esta no example.toml, mas existe no binario.
+# Sem ele o painel flutuante cai no centro da tela; top_right = sob o widget do avatar.
+#control_center_position nao se aplica a painel attached
+open_near_click_control_center = true   # abre sob o avatar, colado na barra
+
+[wallpaper]
+directory = "~/Downloads"
+
+[theme]
+mode              = "dark"
+source            = "wallpaper"   # gera a paleta a partir do wallpaper escolhido
+wallpaper_scheme  = "m3-content"  # m3-tonal-spot | m3-content | vibrant | faithful | muted ...
+pure_black_dark   = false     # false = usa o mSurface da paleta em vez de forcar preto puro
+
+[theme.templates]
+enable_builtin_templates = true
+builtin_ids = ["starship", "sway", "kitty"]   # kitty: cores do terminal seguem o wallpaper.
+                                              # Seguro: o template so escreve themes/noctalia.conf
+                                              # e acrescenta um include; nao sobrescreve o kitty.conf.
+
+# ─────────────────────────── Barra minimalista ───────────────────────────
+# Barra opaca, cheia ate os cantos. Os widgets se agrupam em "ilhas": capsule on
+# com widget_spacing = 0 faz as capsulas vizinhas se fundirem num bloco continuo,
+# e cada lane (start/center/end) vira uma ilha separada.
+[bar.main]
+position           = "top"
+background_opacity = 1.0
+thickness          = 28
+radius             = 14
+concave_edge_corners = true
+radius_top_left     = 0
+radius_top_right    = 0
+radius_bottom_left  = 14
+radius_bottom_right = 14
+margin_ends        = 0
+margin_edge        = 0
+padding            = 14       # afasta as ilhas das bordas da barra (o fundo da barra segue ate os cantos)
+widget_spacing     = 0        # 0 = capsulas coladas = ilha unica por lane
+font_scale         = 0.95     # compensa o scale acima para o texto nao sumir
+font_weight        = "medium"
+scale              = 0.70     # encolhe bolinhas e icones; nao existe chave de tamanho no widget workspaces
+shadow             = false
+reserve_space      = true
+
+color  = "on_surface_variant"
+
+capsule           = true
+capsule_fill      = "outline" # papel claro da paleta, rebaixado pela opacidade abaixo.
+                              # "surface_variant" era indistinguivel do fundo e "hover",
+                              # nesta paleta gerada do wallpaper, vinha laranja berrante.
+capsule_opacity   = 0.15      # so um veu: a ilha fica proxima da barra, nao destacada
+capsule_thickness = 20
+capsule_padding   = 10
+# capsule_radius omitido = raio de pilula automatico, acompanhando o seletor de workspaces
+# capsule_border omitido = sem linha divisoria: a ilha fica continua
+
+start  = ["cpu", "temp", "ram", "network", "media"]
+center = ["workspaces"]
+end    = ["battery", "date", "user"]
+
+# ─────────────────────────── Widgets ───────────────────────────
+# Instancias de sysmon. O padrao [widget.<instancia>] + type = "<tipo>" e o mesmo
+# ja usado por date/time (type = "clock").
+# A chave e "display" (nao "metric"/"mode"/"source"). Valores validos incluem
+# cpu-usage, cpu-temp, cpu-freq, ram-used, ram-percent, swap-percent,
+# disk-used, disk-free, net-rx, net-tx, gpu-usage, gpu-temp, gpu-vram.
+[widget.cpu]
+type    = "sysmon"
+
+[widget.temp]
+type    = "sysmon"
+
+[widget.ram]
+type    = "sysmon"
+
+[widget.workspaces]
+style          = "regular"    # "regular" + rotulo sem icone = pilula no ativo, pontinho no resto
+                              # (so existem dois estilos: minimal e regular; "dots" e do dock)
+show_icons     = false
+show_labels    = false
+# label_source irrelevante sem rotulo: o estilo "minimal" sem labels vira pontinhos
+#label_source   = "id"
+focused_color  = "primary"
+occupied_color = "on_surface_variant"
+empty_color    = "on_surface_variant"
+
+[widget.network]
+show_label = false            # so o icone: o SSID ocupava meia barra
+color      = "primary"          # destaque coral do wallpaper
+
+[widget.volume]
+show_label = true
+
+[widget.brightness]
+show_label = true
+
+[widget.battery]
+show_label    = true
+label_content = "percent"
+
+[widget.date]
+type   = "clock"
+format = "{:%H:%M}\n{:%d %b}"   # duas linhas: hora em cima, data embaixo
+# font_scale e scale POR WIDGET existem (nao documentados) e multiplicam os da barra.
+# Sem isso o relogio ficava ilegivel na tela do notebook, porque a barra esta em
+# scale 0.70 para as bolinhas de workspace nao ficarem gigantes.
+font_scale = 1.6
+
+[widget.time]
+type   = "clock"
+format = "{:%H:%M}"
+
+[widget.user]
+type   = "custom_button"
+# Caminho FIXO mantido pelo ~/.local/bin/avatar-sync a partir do [shell] avatar_path.
+# O custom_button nao le o avatar_path sozinho; sem esta indirecao a barra ficava
+# presa na foto antiga enquanto o greeter ja mostrava a nova.
+custom_image = "~/.cache/noctalia-avatar-1b87f7ca.png"
+custom_image_colorize = false
+label  = "arthur"
+color  = "primary"            # destaque coral do wallpaper
+
+[widget.user.actions]
+left = "panel-toggle control-center"   # a "coruja": mesmo painel do widget control-center
+
+# Template de usuario: o fastfetch nao tem template embutido no Noctalia,
+# entao o config.jsonc dele e gerado a partir de templates/fastfetch.jsonc.
+[theme.templates.user.fastfetch]
+input_path  = "~/.config/noctalia/templates/fastfetch.jsonc"
+output_path = "~/.config/fastfetch/config.jsonc"
+
+
+
+# ─────────────────────────── Clima ───────────────────────────
+# O card de clima do control center usa as coordenadas resolvidas por [location].
+[weather]
+enabled         = true
+unit            = "celsius"
+refresh_minutes = 30
+
+[location]
+auto_locate = true            # resolve pelo IP; precisao = cidade do provedor
+
+# Mantem a tela de login com o mesmo wallpaper e paleta do desktop.
+# Sem isso, o greeter guarda uma copia estatica da ultima sincronizacao manual.
+[hooks]
+# A tela de login agora e o SilentSDDM, nao o noctalia-greeter. O tema do SDDM tem
+# paleta propria, entao colors_changed/theme_mode_changed nao se aplicam mais - se um
+# dia voltarmos ao greetd+noctalia-greeter, restaure os tres apontando para
+# "noctalia msg greeter-sync".
+# Caminho absoluto de proposito: nao confie em expansao de ~ dentro desta config.
+wallpaper_changed = "/home/arthur/.local/bin/sddm-wallpaper-sync"
+
+# ─────────────────────── Control Center ───────────────────────
+# O layout da aba Home e fixo no binario: so da para escolher os atalhos (ate 6)
+# e o card de eventos do calendario. Sondei layout/cards/widgets/show_profile —
+# todas "unknown setting".
+#
+# Cortei de 6 para 4 atalhos: a grade vira 2x2 e o painel encurta. "Nao Perturbe"
+# ja esta na aba de notificacoes e "Energia" no botao de power do cabecalho —
+# eram duplicatas ocupando espaco.
+[[control_center.shortcuts]]
+type = "wifi"
+[[control_center.shortcuts]]
+type = "bluetooth"
+[[control_center.shortcuts]]
+type = "caffeine"
+[[control_center.shortcuts]]
+type = "nightlight"
+
+[control_center.calendar]
+# Sem conta de calendario configurada aqui, o card de eventos fica sempre vazio.
+show_events_card  = false
+show_week_numbers = false
+
+[control_center]
+# A UNICA chave de layout que existe aqui. show_weather/show_forecast/show_media/
+# show_session_buttons existem no binario, mas pertencem ao login_box do lockscreen
+# (ver [lockscreen_widgets] no settings.toml), nao ao control center.
+show_shortcut_labels = false  # botoes so com icone, como na referencia
+
+# Fixados do launcher: a lista mora no ~/.local/state/noctalia/settings.toml, que o
+# Noctalia REESCREVE sozinho. Declarar [shell.launcher] pinned aqui funciona (ele
+# absorve e grava no settings.toml), mas nao e a fonte da verdade depois disso, e na
+# absorcao ele reordena e pode descartar entradas — descartou o "Alacritty".
+# Para editar o settings.toml a mao: pare o Noctalia, edite, suba de novo.

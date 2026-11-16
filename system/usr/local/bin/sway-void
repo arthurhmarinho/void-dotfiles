@@ -1,0 +1,14 @@
+#!/bin/sh
+# Sessao Sway no Void (runit, sem systemd).
+export XDG_CURRENT_DESKTOP=sway
+export XDG_SESSION_TYPE=wayland
+export QT_QPA_PLATFORM=wayland
+export QT_QPA_PLATFORMTHEME=qt6ct
+export QT_WAYLAND_DISABLE_WINDOWDECORATION=1
+export ELECTRON_OZONE_PLATFORM_HINT=auto
+
+# pipewire/wireplumber/pipewire-pulse: ver ~/.config/sway/config (exec).
+exec dbus-run-session sh -c '
+  [ -x /usr/libexec/polkit-gnome-authentication-agent-1 ] && /usr/libexec/polkit-gnome-authentication-agent-1 &
+  exec sway
+'

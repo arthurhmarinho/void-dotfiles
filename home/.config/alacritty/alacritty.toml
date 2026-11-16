@@ -1,0 +1,76 @@
+[window]
+padding = { x = 6, y = 6 }
+decorations = "none"       # sem barra de título/decoração do sistema — visual mais limpo e quadrado
+opacity = 0.72              # translucido: e a opacidade que REVELA o blur do swayfx.
+                            # Com 1.0 o blur fica ligado e invisivel, sem ganho nenhum.
+blur = true                 # pedido ao compositor; quem realmente borra aqui e o swayfx
+dynamic_padding = false
+
+[font]
+size = 11.0
+
+[font.normal]
+family = "JetBrainsMono Nerd Font"
+style = "Regular"
+
+[font.bold]
+family = "JetBrainsMono Nerd Font"
+style = "Bold"
+
+[font.italic]
+family = "JetBrainsMono Nerd Font"
+style = "Italic"
+
+[colors.primary]
+background = "#000000"
+foreground = "#e0e0e0"
+
+[colors.cursor]
+text = "#000000"
+cursor = "#ffffff"
+
+[colors.selection]
+text = "#000000"
+background = "#cccccc"
+
+[colors.normal]
+black   = "#000000"
+red     = "#aa5555"
+green   = "#888888"
+yellow  = "#aaaaaa"
+blue    = "#777777"
+magenta = "#999999"
+cyan    = "#888888"
+white   = "#cccccc"
+
+[colors.bright]
+black   = "#444444"
+red     = "#ff6666"
+green   = "#bbbbbb"
+yellow  = "#cccccc"
+blue    = "#aaaaaa"
+magenta = "#bbbbbb"
+cyan    = "#bbbbbb"
+white   = "#ffffff"
+
+[cursor]
+style = { shape = "Beam", blinking = "Off" }
+thickness = 0.15
+
+[[keyboard.bindings]]
+key = "V"
+mods = "Control|Shift"
+action = "Paste"
+
+[[keyboard.bindings]]
+key = "C"
+mods = "Control|Shift"
+action = "Copy"
+
+[[keyboard.bindings]]
+key = "Return"
+mods = "Shift"
+chars = "\u001B\r"
+
+[terminal.shell]
+program = "/usr/bin/fish"

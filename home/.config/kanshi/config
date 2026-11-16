@@ -1,0 +1,26 @@
+# ~/.config/kanshi/config — layout de telas do sway (Void, runit).
+#
+# O kanshi casa um perfil pelo CONJUNTO de saidas conectadas e reaplica no hotplug.
+# O primeiro perfil que casar vence, entao o de uma tela so vem depois do de duas.
+#
+# O externo e identificado por "fabricante modelo serial", nao por HDMI-A-1:
+# o conector muda de nome conforme a porta/dock, o EDID nao.
+#
+# Conferir nomes:  swaymsg -t get_outputs
+# Ajustar ao vivo: wdisplays   (arrasta e aplica; depois transcreva o position pra ca)
+# Recarregar:      pkill -HUP kanshi   (ou sway reload, que reexecuta o exec)
+
+profile notebook-com-aoc {
+    # AOC ACIMA do notebook. Origem normalizada em 0,0: o wdisplays tinha deixado o
+    # conjunto deslocado em x=1920 (externo em 1920,0 e eDP-1 em 1920,1080), o que
+    # nao muda nada na pratica — as posicoes RELATIVAS sao identicas.
+    #
+    # 120Hz confirmado: HDMI 1.4 entrega 1080p120 com blanking reduzido. O painel e de
+    # 180Hz, mas isso so sai por DisplayPort, que este notebook nao tem. 4K aqui e so @30.
+    output "AOC 24G4 12VPAXA009928"   enable mode 1920x1080@120.003Hz position 0,0    scale 1
+    output eDP-1                      enable mode 1920x1080@60.008Hz  position 0,1080 scale 1
+}
+
+profile so-notebook {
+    output eDP-1 enable mode 1920x1080@60.008Hz position 0,0 scale 1
+}

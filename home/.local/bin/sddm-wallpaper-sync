@@ -1,0 +1,83 @@
+#!/usr/bin/env -S python3 -u
+"""Leva o wallpaper atual do Noctalia para a tela de login (SilentSDDM).
+
+Por que nao e uma copia direta: o tema resolve o background como
+"backgrounds/" + nome (Main.qml:119), ou seja, caminho RELATIVO a pasta do tema
+em /usr/share - nao aceita caminho absoluto. E o greeter roda como usuario
+'sddm', que nao consegue entrar em /home/arthur (drwx------).
+
+Entao existe /var/lib/sddm-ricing/, do arthur e legivel por todos, e
+/usr/share/sddm/themes/silent/backgrounds/current.jpg e um link para la.
+Assim este script nunca precisa de root.
+"""
+import os
+import subprocess
+import sys
+
+DESTINO = "/var/lib/sddm-ricing/wallpaper.jpg"
+LARGURA = 1920
+ALTURA = 1080
+
+
+def wallpaper_atual():
+    try:
+        saida = subprocess.run(
+            ["noctalia", "msg", "wallpaper-get"],
+            capture_output=True, text=True, timeout=10,
+        )
+    except (OSError, subprocess.TimeoutExpired) as e:
+        print("[sddm-wallpaper-sync] noctalia nao respondeu: %s" % e, file=sys.stderr)
+        return None
+    caminho = saida.stdout.strip()
+    return caminho or None
+
+
+def converter(origem):
+    from PIL import Image
+
+    with Image.open(origem) as img:
+        img = img.convert("RGB")
+        # recorta no centro na proporcao da tela, depois reduz: evita mandar um
+        # arquivo gigante para o greeter e garante que preenche sem distorcer.
+        alvo = LARGURA / ALTURA
+        atual = img.width / img.height
+        if atual > alvo:
+            nova = int(img.height * alvo)
+            esq = (img.width - nova) // 2
+            img = img.crop((esq, 0, esq + nova, img.height))
+        elif atual < alvo:
+            nova = int(img.width / alvo)
+            topo = (img.height - nova) // 2
+            img = img.crop((0, topo, img.width, topo + nova))
+        img = img.resize((LARGURA, ALTURA), Image.LANCZOS)
+
+        # grava e so entao renomeia: o greeter nunca ve um arquivo pela metade
+        temp = DESTINO + ".parcial"
+        img.save(temp, "JPEG", quality=90)
+        os.chmod(temp, 0o644)
+        os.replace(temp, DESTINO)
+
+
+def main():
+    if not os.path.isdir(os.path.dirname(DESTINO)):
+        print("[sddm-wallpaper-sync] %s nao existe; rode o script de preparacao"
+              % os.path.dirname(DESTINO), file=sys.stderr)
+        return 1
+    origem = wallpaper_atual()
+    if not origem:
+        print("[sddm-wallpaper-sync] nenhum wallpaper definido", file=sys.stderr)
+        return 1
+    if not os.path.isfile(origem):
+        print("[sddm-wallpaper-sync] arquivo nao existe: %s" % origem, file=sys.stderr)
+        return 1
+    try:
+        converter(origem)
+    except Exception as e:
+        print("[sddm-wallpaper-sync] falhou: %s" % e, file=sys.stderr)
+        return 1
+    print("[sddm-wallpaper-sync] ok: %s -> %s" % (origem, DESTINO))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

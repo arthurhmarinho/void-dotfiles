@@ -1,0 +1,37 @@
+#!/bin/sh
+# Vigia a pilha de audio e repara sozinho.
+#
+# Motivo: o WirePlumber NAO sobrevive ao retorno da suspensao (fechar a tampa
+# do notebook suspende, por causa do HandleLidSwitch=suspend do elogind).
+# Ele morre, o PipeWire nao o reinicia (o context.exec so o lanca uma vez),
+# e sem ele nao ha saida de audio -- o que tambem impede o Bluetooth de
+# conectar, porque o bluetoothd falha no perfil a2dp-sink.
+#
+# Este laco checa a cada 10s se existe wireplumber e se a saida padrao e real.
+# Se nao for, chama o audio-reset. Depois de reparar, espera mais tempo para
+# nao entrar em laco apertado caso a maquina realmente nao tenha placa.
+
+# nao roda duas vezes
+for p in $(pgrep -f 'audio-watchdog' 2>/dev/null); do
+  [ "$p" != "$$" ] && [ "$p" != "$PPID" ] && exit 0
+done
+
+saudavel() {
+  pgrep -x wireplumber >/dev/null 2>&1 || return 1
+  nome=$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -m1 'node.name' | cut -d'"' -f2)
+  case "$nome" in
+    ""|*auto_null*) return 1 ;;
+    *) return 0 ;;
+  esac
+}
+
+sleep 20   # deixa a inicializacao da sessao assentar
+while true; do
+  if saudavel; then
+    sleep 10
+  else
+    printf '[audio-watchdog] %s pilha de audio caiu; reparando\n' "$(date '+%H:%M:%S')"
+    "$HOME/.local/bin/audio-reset"
+    sleep 30
+  fi
+done

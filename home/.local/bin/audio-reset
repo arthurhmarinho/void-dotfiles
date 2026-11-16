@@ -1,0 +1,35 @@
+#!/bin/sh
+# Garante UMA pilha de audio saudavel.
+#
+# O PipeWire sobe o resto sozinho: /etc/pipewire/pipewire.conf.d/ tem
+#   10-wireplumber.conf    -> context.exec /usr/bin/wireplumber
+#   20-pipewire-pulse.conf -> context.exec /usr/bin/pipewire -c pipewire-pulse.conf
+# Entao aqui iniciamos SO o pipewire. Iniciar wireplumber ou pipewire-pulse
+# por fora cria instancias duplicadas, que brigam e fazem a saida sumir.
+#
+# Por que reiniciar: o wrapper /usr/local/bin/sway-void sobe o pipewire junto com
+# o dbus-run-session, antes do compositor e antes de a sessao do logind ficar
+# ativa. Nesse momento /dev/snd ainda nao tem ACL pro usuario, o PipeWire nao
+# abre a placa e cria um sink falso. Sem saida real, o bluetoothd falha ao
+# conectar o perfil a2dp-sink e o fone nao conecta.
+#
+# Detalhe: o wireplumber IGNORA SIGTERM; so morre com SIGKILL.
+
+for nome in wireplumber pipewire; do
+  for p in $(pgrep -x "$nome" 2>/dev/null); do kill -9 "$p" 2>/dev/null; done
+done
+sleep 2
+
+pipewire >/dev/null 2>&1 &
+
+i=0
+while [ $i -lt 12 ]; do
+  sleep 1; i=$((i+1))
+  nome=$(wpctl inspect @DEFAULT_AUDIO_SINK@ 2>/dev/null | grep -m1 'node.name' | cut -d'"' -f2)
+  case "$nome" in
+    ""|*auto_null*) ;;
+    *) echo "[audio-reset] ok: saida padrao = $nome"; exit 0 ;;
+  esac
+done
+echo "[audio-reset] aviso: nenhuma saida real apos ${i}s" >&2
+exit 1

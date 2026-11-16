@@ -1,0 +1,42 @@
+# ~/.config/zathura/zathurarc — Void. Portado do NixOS, sem o blur do SwayFX
+# e sem o wallust: fundo opaco e paleta fixa, pensado para leitura longa.
+
+set font                 "JetBrainsMono Nerd Font 10"
+set selection-clipboard  clipboard
+set adjust-open          "best-fit"
+set pages-per-row        1
+set scroll-page-aware    true
+set scroll-step          60
+set zoom-min             10
+set guioptions           ""
+set window-title-basename true
+set statusbar-h-padding  12
+set statusbar-v-padding  4
+set page-v-padding       6
+set page-h-padding       6
+set database             "sqlite"
+
+# Modo escuro de leitura (Ctrl+R alterna): inverte o papel sem torrar as imagens.
+set recolor-keephue      true
+set recolor-reverse-video true
+set recolor-lightcolor   "#121010"
+set recolor-darkcolor    "#e2d2c0"
+set recolor              true
+
+set default-bg           "#121010"
+set default-fg           "#e2d2c0"
+set statusbar-bg         "#1a1113"
+set statusbar-fg         "#8a7f7c"
+set inputbar-bg          "#1a1113"
+set inputbar-fg          "#e2d2c0"
+set completion-bg        "#1a1113"
+set completion-fg        "#8a7f7c"
+set completion-highlight-bg "#2e2424"
+set completion-highlight-fg "#e2d2c0"
+set highlight-color      "#2e2424"
+set highlight-active-color "#e0533d"
+set notification-error-bg "#1a1113"
+set notification-error-fg "#e0533d"
+
+# Atalhos extras
+map D     toggle_page_mode

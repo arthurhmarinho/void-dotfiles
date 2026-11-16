@@ -1,0 +1,134 @@
+config_version = 14
+
+[lockscreen_widgets]
+enabled = false
+schema_version = 2
+widget_order = [ "lockscreen-login-box@HDMI-A-1", "lockscreen-login-box@eDP-1" ]
+
+    [lockscreen_widgets.grid]
+    cell_size = 16
+    major_interval = 4
+    visible = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 960.0
+    cy = 898.0
+    output = "HDMI-A-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1".settings]
+        background_color = "surface_variant"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+    [lockscreen_widgets.widget."lockscreen-login-box@eDP-1"]
+    box_height = 196.0
+    box_width = 810.0
+    cx = 960.0
+    cy = 898.0
+    output = "eDP-1"
+    placement_height = 1080.0
+    placement_width = 1920.0
+    rotation = 0.0
+    type = "login_box"
+
+        [lockscreen_widgets.widget."lockscreen-login-box@eDP-1".settings]
+        background_color = "surface_variant"
+        background_opacity = 0.88
+        background_radius = 12.0
+        center_password_text = false
+        input_opacity = 1.0
+        input_radius = 6.0
+        layout = "regular"
+        show_caps_lock = true
+        show_keyboard_layout = true
+        show_login_button = true
+        show_media = true
+        show_session_buttons = true
+        show_unlock_hint = true
+        show_weather = true
+
+[shell]
+avatar_path = "/home/arthur/Downloads/#cyberpunkedgerunners2 #d #capri #cyberpunk2077…(1).jpg"
+
+    [shell.launcher]
+    pinned = [
+        "kitty",
+        "Alacritty",
+        "org.gnome.Nautilus",
+        "firefox",
+        "org.freecad.FreeCAD",
+        "io.github.shiftey.Desktop",
+        "dev.zed.Zed",
+        "com.spotify.Client",
+        "org.onlyoffice.desktopeditors",
+        "md.obsidian.Obsidian",
+        "com.jetbrains.IntelliJ-IDEA-Ultimate",
+        "com.discordapp.Discord",
+        "xflr5"
+    ]
+
+[theme]
+builtin = "Kanagawa"
+community_palette = "Oxocarbon"
+custom_palette = "Upload"
+mode = "dark"
+source = "wallpaper"
+wallpaper_scheme = "m3-content"
+
+[wallpaper]
+directory = "/home/arthur/Downloads"
+
+    [wallpaper.default]
+    path = "/home/arthur/Downloads/wallpaperflare.com_wallpaper.jpg"
+
+    [wallpaper.last]
+    path = "/home/arthur/Downloads/wallpaperflare.com_wallpaper.jpg"
+
+    [wallpaper.monitors.HDMI-A-1]
+    path = "/home/arthur/Downloads/wallpaperflare.com_wallpaper.jpg"
+
+    [wallpaper.monitors.eDP-1]
+    path = "/home/arthur/Downloads/wallpaperflare.com_wallpaper.jpg"
+
+    [[wallpaper.favorite]]
+    path = "/home/arthur/Downloads/Garota Anime e Supra Azul Pastel.png"
+    theme_mode = "auto"
+
+    [[wallpaper.favorite]]
+    path = "/home/arthur/Downloads/wallhaven-4do7go_1920x1080.png"
+    theme_mode = "auto"
+
+    [[wallpaper.favorite]]
+    path = "/home/arthur/Downloads/wallhaven-212y8g_1920x1080.png"
+    theme_mode = "auto"
+
+    [[wallpaper.favorite]]
+    palette_source = "wallpaper"
+    path = "/home/arthur/Downloads/wallhaven-xekzpo_1920x1080.png"
+    theme_mode = "dark"
+    wallpaper_scheme = "m3-content"
+
+    [[wallpaper.favorite]]
+    path = "/home/arthur/Downloads/wallhaven-ney7yw_1920x1080.png"
+    theme_mode = "auto"
+
+    [[wallpaper.favorite]]
+    path = "/home/arthur/Downloads/wallhaven-lqoedq_1920x1080.png"
+    theme_mode = "auto"

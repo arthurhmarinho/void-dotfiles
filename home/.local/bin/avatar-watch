@@ -1,0 +1,88 @@
+#!/usr/bin/env -S python3 -u
+"""Vigia o avatar escolhido no Noctalia e o replica no greeter.
+
+Existe porque o Noctalia nao tem hook de avatar (tem de wallpaper, cores e modo
+do tema, e esses tres ja estao em [hooks] no config.toml chamando greeter-sync).
+Sem isto, trocar a foto na barra so chegava na tela de login por intervencao manual.
+
+Reage a duas coisas: trocar a foto escolhida, e editar/substituir o arquivo da foto
+mantendo o mesmo nome. Compara valor e mtime, entao nao reconverte a imagem a toa
+quando o Noctalia grava o settings.toml por qualquer outro motivo.
+"""
+import os
+import subprocess
+import sys
+import time
+
+INTERVALO = 10
+SYNC = os.path.expanduser("~/.local/bin/avatar-sync")
+
+import importlib.util
+from importlib.machinery import SourceFileLoader
+
+# O avatar-sync nao tem extensao .py, entao spec_from_file_location nao consegue
+# deduzir o carregador e devolve None. Informamos o SourceFileLoader na mao.
+_loader = SourceFileLoader("avatar_sync", SYNC)
+_spec = importlib.util.spec_from_loader("avatar_sync", _loader)
+avatar_sync = importlib.util.module_from_spec(_spec)
+_loader.exec_module(avatar_sync)
+
+
+def assinatura():
+    """Identidade do avatar: caminho + mtime. Muda se trocar a foto ou editar o arquivo."""
+    caminho = avatar_sync.avatar_configurado()
+    if not caminho or not os.path.isfile(caminho):
+        return None
+    try:
+        return (caminho, os.stat(caminho).st_mtime_ns)
+    except OSError:
+        return None
+
+
+def main():
+    # Nao duplicar: o sway reexecuta os "exec" a cada reload do config.
+    # Usamos um pidfile em vez de pgrep -f, porque o padrao "avatar-watch" casa
+    # com qualquer shell que tenha esse texto na linha de comando - inclusive o
+    # proprio comando que tenta matar o vigia.
+    pidfile = os.path.join(
+        os.environ.get("XDG_RUNTIME_DIR") or "/tmp", "avatar-watch.pid"
+    )
+    try:
+        with open(pidfile) as f:
+            antigo = int(f.read().strip())
+        os.kill(antigo, 0)          # so testa se existe
+    except (OSError, ValueError):
+        pass                        # sem pidfile, ilegivel, ou processo morto
+    else:
+        if antigo != os.getpid():
+            print("[avatar-watch] ja ha um vigia (pid %d); saindo" % antigo,
+                  file=sys.stderr)
+            return 0
+    with open(pidfile, "w") as f:
+        f.write(str(os.getpid()))
+
+    anterior = assinatura()
+    print("[avatar-watch] vigiando (intervalo %ds); atual: %s" % (INTERVALO, anterior))
+
+    # Sincroniza uma vez no arranque: cobre a foto trocada enquanto a sessao
+    # estava fechada e qualquer divergencia herdada. Barato, roda so no login.
+    if anterior is not None:
+        try:
+            avatar_sync.main()
+        except Exception as e:
+            print("[avatar-watch] sincronizacao inicial falhou: %s" % e, file=sys.stderr)
+    while True:
+        time.sleep(INTERVALO)
+        atual = assinatura()
+        if atual is None or atual == anterior:
+            continue
+        print("[avatar-watch] mudou -> %s" % (atual,))
+        try:
+            avatar_sync.main()
+            anterior = atual
+        except Exception as e:
+            print("[avatar-watch] falha ao sincronizar: %s" % e, file=sys.stderr)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

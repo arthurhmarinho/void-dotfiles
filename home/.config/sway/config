@@ -1,0 +1,286 @@
+# =============================================================================
+#  ~/.config/sway/config — Void Linux (runit, sem systemd)
+#  Portado do ricing NixOS/swayfx. Sem blur e sem sombras: tudo opaco e quadrado.
+#  Cores vêm do Noctalia, geradas a partir do wallpaper (substitui o wallust).
+# =============================================================================
+
+set $mod   Mod4
+set $term  kitty
+
+# Paleta de emergência: o Noctalia sobrescreve pelo include abaixo.
+set $bg     #121010
+set $fg     #8a7f7c
+set $fg_hi  #e2d2c0
+set $line   #2e2424
+set $accent #e0533d
+set $urgent #e5a04b
+
+# ------------------------------- aparência -----------------------------------
+font pango:JetBrainsMono Nerd Font 10
+
+default_border pixel 2
+default_floating_border pixel 2
+smart_borders off
+# ATENCAO: o sway NAO aceita comentario na mesma linha de um comando.
+# "gaps outer 0  # texto" da erro de parse e sobe um swaynag no topo da tela,
+# que rouba ~33px e parece gap gigante. Comentario so em linha propria.
+# Gap fino e CONSTANTE. smart_gaps ficou OFF de proposito: com ele ligado, a
+# janela sozinha no workspace perdia gap E arredondamento (o smart_corner_radius
+# segue a mesma regra), entao Firefox ou terminal em tela cheia voltavam a ser
+# um quadradao colado nas bordas — e so com duas janelas o visual aparecia.
+# NAO zere o outer: sem gap a janela sozinha cobre a saida inteira e o blur do
+# swayfx para de renderizar (o wallpaper volta a aparecer nitido atras dela).
+gaps inner 2
+gaps outer 2
+smart_gaps off
+
+#                       borda    fundo  texto   indicador filho
+client.focused          $accent  $bg    $fg_hi  $accent   $accent
+client.focused_inactive $line    $bg    $fg     $line     $line
+client.unfocused        $line    $bg    $fg     $line     $line
+client.urgent           $urgent  $bg    $fg_hi  $urgent   $urgent
+
+# Cores geradas pelo Noctalia a partir do wallpaper. Vem por ultimo: sobrescreve
+# os valores de emergencia acima. Se o arquivo nao existir, o sway so avisa.
+include ~/.config/sway/noctalia
+
+# --------------------------------- monitor -----------------------------------
+# Layout de telas e do kanshi (~/.config/kanshi/config), nao daqui: ele casa um
+# perfil pelas saidas conectadas e reaplica no hotplug, o que uma linha estatica
+# "output ..." nao faz. O exec kanshi esta na secao de autostart la embaixo.
+#
+# NAO declare "output eDP-1 ..." aqui como fallback: "swaymsg reload" reaplica a
+# linha e DESFAZ o layout do kanshi (a tela interna volta para 0,0 e o externo
+# e rearranjado ao lado). Sem a linha, o sway liga a interna no modo preferido
+# sozinho e o kanshi manda no resto.
+
+# Workspaces fixos por tela. A segunda saida e o fallback: com so o notebook
+# ligado, TODOS caem no eDP-1 em vez de sumirem.
+set $ext "AOC 24G4 12VPAXA009928"
+workspace 1  output $ext eDP-1
+workspace 2  output $ext eDP-1
+workspace 3  output $ext eDP-1
+workspace 4  output $ext eDP-1
+workspace 5  output $ext eDP-1
+workspace 6  output eDP-1 $ext
+workspace 7  output eDP-1 $ext
+workspace 8  output eDP-1 $ext
+workspace 9  output eDP-1 $ext
+workspace 10 output eDP-1 $ext
+
+# ------------------------------- swayfx ---------------------------------------
+# Estas linhas SO funcionam com o pacote "swayfx" (swayfx-0.6, baseado no sway
+# 1.12) no lugar do "sway": ele instala em /usr/bin/sway e substitui os binarios.
+# Se um dia voltar para o sway puro, COMENTE tudo aqui: cada linha vira erro de
+# parse e sobe um swaynag vermelho no topo roubando ~33px.
+# Voltar atras:  sudo xbps-remove swayfx && sudo xbps-install -S sway
+corner_radius 5
+# smart_corner_radius DISABLE: arredonda sempre, inclusive janela sozinha.
+# Com "enable" o Firefox em tela cheia ficava de canto reto.
+smart_corner_radius disable
+shadows enable
+shadow_blur_radius 18
+shadow_color #000000AA
+# Blur. So aparece atras de janela TRANSLUCIDA — ver window.opacity no
+# ~/.config/alacritty/alacritty.toml (0.72). Com janela opaca, ligar blur
+# nao muda nada na tela e so gasta GPU.
+blur enable
+blur_passes 4
+blur_radius 9
+# Ruido leve quebra o "banding" que passes alto cria em gradientes.
+blur_noise 0.02
+blur_brightness 0.8
+blur_contrast 1.0
+blur_saturation 1.1
+# xray desligado: borra o wallpaper/janelas de tras. Ligado, borraria so o
+# wallpaper e ignoraria as janelas abaixo.
+blur_xray disable
+
+# --------------------------------- entrada -----------------------------------
+input type:keyboard {
+    xkb_layout br
+    repeat_delay 300
+    repeat_rate 40
+}
+
+input type:touchpad {
+    tap enabled
+    natural_scroll enabled
+    dwt enabled
+}
+
+seat seat0 xcursor_theme capitaine-cursors 24
+
+# ------------------------------ inicialização --------------------------------
+# Sem --systemd: o Void usa runit. O dbus-run-session vem do wrapper sway-void.
+exec dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_CURRENT_DESKTOP=sway
+# Audio: um unico ponto de partida. O script derruba o que o wrapper subiu cedo
+# demais (antes da ACL de /dev/snd) e sobe a pilha na ordem certa. Ver o
+# cabecalho de ~/.local/bin/audio-reset para o porque.
+exec ~/.local/bin/audio-reset
+# Vigia: o WirePlumber morre ao voltar da suspensao (fechar a tampa suspende).
+# Sem ele nao ha saida de audio e o Bluetooth nao conecta. Repara sozinho.
+exec ~/.local/bin/audio-watchdog
+
+# Novas janelas em espiral: alterna o split h/v conforme a proporção da janela.
+# Layout de telas: perfis em ~/.config/kanshi/config, reaplica no hotplug.
+# exec_always (nao exec): "swaymsg reload" rearranja as saidas lado a lado e o
+# kanshi NAO reage a isso (so a hotplug), entao todo reload precisa cutuca-lo.
+# pkill retorna 1 quando nao achou processo: ai o || sobe o daemon.
+exec_always pkill -HUP kanshi || kanshi
+
+exec autotiling
+# Shell: barra, launcher, notificações, seletor de wallpaper e paleta.
+exec noctalia
+# Replica no greeter a foto de usuario escolhida no Noctalia. O Noctalia tem hook
+# de wallpaper, cores e modo do tema (ver [hooks] no config.toml dele), mas NAO
+# tem hook de avatar - por isso aqui e um vigia e nao um gatilho.
+exec ~/.local/bin/avatar-watch
+
+# ------------------------------ regras de janela -----------------------------
+for_window [app_id="pavucontrol"] floating enable
+for_window [app_id="org.pulseaudio.pavucontrol"] floating enable
+for_window [app_id="nm-connection-editor"] floating enable
+for_window [window_role="pop-up"] floating enable
+for_window [window_type="dialog"] floating enable
+for_window [app_id="dev.noctalia.Noctalia"] floating enable, resize set 1080 px 920 px, move position center
+for_window [app_id="^jetbrains-" title="^(Data Sharing|Welcome to .*|Import .* Settings|.*Licenses?|Tip of the Day|Choose .*)$"] floating enable
+# Zathura em retrato, proporção de página A4 (no tiling ficaria larga e baixa).
+for_window [app_id="org.pwmt.zathura"] floating enable, resize set 780 px 1000 px, move position center
+
+floating_modifier $mod normal
+
+# =============================================================================
+#  ATALHOS (os mesmos do seu niri e do seu NixOS)
+# =============================================================================
+
+# --- Básico ---
+bindsym $mod+Return exec $term
+bindsym $mod+t exec $term
+bindsym $mod+b exec firefox
+bindsym $mod+e exec nautilus
+bindsym $mod+q kill
+bindsym $mod+Shift+c reload
+
+# --- Noctalia (no lugar de fuzzel, wallpicker, powermenu e swaylock) ---
+bindsym $mod+space       exec noctalia msg panel-toggle launcher
+bindsym $mod+d           exec noctalia msg panel-toggle launcher
+bindsym $mod+Shift+w     exec noctalia msg panel-toggle wallpaper
+bindsym $mod+Shift+Return exec noctalia msg panel-toggle wallpaper
+bindsym $mod+s           exec noctalia msg panel-toggle control-center
+bindsym $mod+Shift+s     exec noctalia msg settings-toggle
+bindsym $mod+comma       exec noctalia msg settings-toggle
+bindsym $mod+Shift+e     exec noctalia msg panel-toggle session
+bindsym $mod+Alt+l       exec noctalia msg session lock
+
+# --- Foco ---
+bindsym $mod+Left  focus left
+bindsym $mod+Right focus right
+bindsym $mod+Up    focus up
+bindsym $mod+Down  focus down
+bindsym $mod+h focus left
+bindsym $mod+l focus right
+bindsym $mod+k focus up
+bindsym $mod+j focus down
+
+# --- Mover janela ---
+bindsym $mod+Ctrl+Left  move left
+bindsym $mod+Ctrl+Right move right
+bindsym $mod+Ctrl+Up    move up
+bindsym $mod+Ctrl+Down  move down
+bindsym $mod+Ctrl+h move left
+bindsym $mod+Ctrl+l move right
+bindsym $mod+Ctrl+k move up
+bindsym $mod+Ctrl+j move down
+
+# --- Workspaces ---
+bindsym $mod+1 workspace number 1
+bindsym $mod+2 workspace number 2
+bindsym $mod+3 workspace number 3
+bindsym $mod+4 workspace number 4
+bindsym $mod+5 workspace number 5
+bindsym $mod+6 workspace number 6
+bindsym $mod+7 workspace number 7
+bindsym $mod+8 workspace number 8
+bindsym $mod+9 workspace number 9
+bindsym $mod+Ctrl+1 move container to workspace number 1
+bindsym $mod+Ctrl+2 move container to workspace number 2
+bindsym $mod+Ctrl+3 move container to workspace number 3
+bindsym $mod+Ctrl+4 move container to workspace number 4
+bindsym $mod+Ctrl+5 move container to workspace number 5
+bindsym $mod+Ctrl+6 move container to workspace number 6
+bindsym $mod+Ctrl+7 move container to workspace number 7
+bindsym $mod+Ctrl+8 move container to workspace number 8
+bindsym $mod+Ctrl+9 move container to workspace number 9
+
+bindsym $mod+Page_Down workspace next_on_output
+bindsym $mod+Page_Up   workspace prev_on_output
+bindsym $mod+u workspace next_on_output
+bindsym $mod+i workspace prev_on_output
+bindsym $mod+Tab workspace back_and_forth
+bindsym $mod+Ctrl+Page_Down move container to workspace next_on_output
+bindsym $mod+Ctrl+Page_Up   move container to workspace prev_on_output
+bindsym $mod+Ctrl+u move container to workspace next_on_output
+bindsym $mod+Ctrl+i move container to workspace prev_on_output
+
+bindsym --whole-window $mod+button5 workspace next_on_output
+bindsym --whole-window $mod+button4 workspace prev_on_output
+
+# --- Layout ---
+bindsym $mod+f       fullscreen toggle
+bindsym $mod+Shift+f fullscreen toggle
+bindsym $mod+w       layout toggle tabbed split
+bindsym $mod+v       floating toggle
+bindsym $mod+Shift+v focus mode_toggle
+# teclas físicas "[" e "]" (no layout br elas viram acento/[)
+bindcode $mod+34 splith
+bindcode $mod+35 splitv
+
+bindsym $mod+minus       resize shrink width 10 ppt
+bindsym $mod+equal       resize grow width 10 ppt
+bindsym $mod+Shift+minus resize shrink height 10 ppt
+bindsym $mod+Shift+equal resize grow height 10 ppt
+bindsym $mod+r mode "resize"
+
+mode "resize" {
+    bindsym Left  resize shrink width 20px
+    bindsym Right resize grow width 20px
+    bindsym Up    resize shrink height 20px
+    bindsym Down  resize grow height 20px
+    bindsym h resize shrink width 20px
+    bindsym l resize grow width 20px
+    bindsym k resize shrink height 20px
+    bindsym j resize grow height 20px
+    bindsym Return mode "default"
+    bindsym Escape mode "default"
+    bindsym $mod+r mode "default"
+}
+
+# --- Screenshots ---
+bindsym Print      exec ~/.config/sway/scripts/screenshot.sh area
+bindsym Ctrl+Print exec ~/.config/sway/scripts/screenshot.sh screen
+bindsym Alt+Print  exec ~/.config/sway/scripts/screenshot.sh window
+
+# --- Mídia, volume e brilho (pelo Noctalia, pra aparecer o OSD) ---
+bindsym --locked XF86AudioRaiseVolume  exec noctalia msg volume-up
+bindsym --locked XF86AudioLowerVolume  exec noctalia msg volume-down
+bindsym --locked XF86AudioMute         exec noctalia msg volume-mute
+bindsym --locked XF86AudioMicMute      exec noctalia msg mic-mute
+bindsym --locked XF86AudioPlay         exec noctalia msg media play
+bindsym --locked XF86AudioNext         exec noctalia msg media next
+bindsym --locked XF86AudioPrev         exec noctalia msg media previous
+bindsym --locked XF86MonBrightnessUp   exec noctalia msg brightness-up
+bindsym --locked XF86MonBrightnessDown exec noctalia msg brightness-down
+
+# --- Sair ---
+bindsym Ctrl+Alt+Delete exit
+
+include /etc/sway/config.d/*
+
+# >>> shellcord >>>
+# shellcord: Discord Rich Presence do terminal e do Claude Code. Gerado por
+# "shellcord install sway". O daemon segura a conexao com o Discord, e o swayidle
+# esconde o card depois de 10 min sem teclado nem mouse.
+exec /home/arthur/go/bin/shellcord daemon
+exec swayidle -w timeout 600 '/home/arthur/go/bin/shellcord away' resume '/home/arthur/go/bin/shellcord back'
+# <<< shellcord <<<
