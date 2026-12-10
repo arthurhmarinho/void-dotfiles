@@ -70,7 +70,7 @@ capsule_padding   = 10
 
 start  = ["cpu", "temp", "ram", "network", "media"]
 center = ["workspaces"]
-end    = ["battery", "date", "user"]
+end    = ["arthurhmarinho/zapterm:unread", "battery", "date", "user"]
 
 # ─────────────────────────── Widgets ───────────────────────────
 # Instancias de sysmon. O padrao [widget.<instancia>] + type = "<tipo>" e o mesmo

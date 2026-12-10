@@ -96,6 +96,17 @@ blur_saturation 1.1
 # wallpaper e ignoraria as janelas abaixo.
 blur_xray disable
 
+# Firefox translucido (2026-11-21). O blur acima so e desenhado atras de janela
+# com alpha; o Firefox nao tem config propria de opacidade (diferente do kitty e
+# do alacritty), entao a translucidez vem do compositor. Custo: a janela INTEIRA
+# fica translucida — texto e conteudo de site tambem. A alternativa era
+# userChrome.css (transparencia so na barra de abas/endereco, conteudo nitido),
+# descartada: no Firefox 160 em Wayland isso esta instavel (bugs Mozilla 2036640
+# e 2045222) e os arquivos ficaram desarmados em
+# ~/.config/mozilla/firefox/a2dy4pqi.default-default/{user.js.off,chrome/}.
+# Ajuste fino aqui; ao vivo e swaymsg '[app_id="firefox"] opacity <n>'.
+for_window [app_id="firefox"] opacity 0.88
+
 # --------------------------------- entrada -----------------------------------
 input type:keyboard {
     xkb_layout br
@@ -117,10 +128,34 @@ exec dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_CUR
 # Audio: um unico ponto de partida. O script derruba o que o wrapper subiu cedo
 # demais (antes da ACL de /dev/snd) e sobe a pilha na ordem certa. Ver o
 # cabecalho de ~/.local/bin/audio-reset para o porque.
-exec ~/.local/bin/audio-reset
+# O Noctalia sobe DEPOIS do reset: ele se conecta ao PipeWire uma vez so e nao
+# reconecta. Subindo junto, ficava preso no PipeWire que o reset acabou de matar
+# e o painel de audio dizia "PipeWire nao esta ativo" (2026-11-18).
+# A guarda antiga era "pgrep -x noctalia || exec noctalia", pra nao duplicar. Mas
+# "exec" so roda quando o sway INICIA, entao um noctalia vivo nesse momento e
+# sempre resto da sessao anterior - e o pgrep fazia o sway novo adota-lo. O
+# processo velho carrega XDG_SESSION_ID/VTNR mortos, o polkit deixa de ve-lo numa
+# sessao local ativa (pkcheck devolve auth_admin_keep em vez de 0), o agente dele
+# nao registra ("Cannot determine user of subject") e o botao de desligar some em
+# silencio: o "loginctl poweroff" sai sem autorizacao e ninguem pede a senha.
+# Por isso agora mata antes de subir, em vez de reaproveitar (2026-11-24).
+exec sh -c '~/.local/bin/audio-reset; pkill -x noctalia; exec noctalia'
 # Vigia: o WirePlumber morre ao voltar da suspensao (fechar a tampa suspende).
 # Sem ele nao ha saida de audio e o Bluetooth nao conecta. Repara sozinho.
 exec ~/.local/bin/audio-watchdog
+
+# Lock ao suspender: swaylock, NAO o Noctalia. O lock do Noctalia morre com erro
+# fatal de D-Bus no instante da suspensao (ver noctalia.log: "inhibit released"
+# seguido de "fatal: DBus.Error.Disconnected" 77ms depois). Como ele e o cliente
+# do ext-session-lock-v1, o sway mantem a sessao trancada de proposito quando o
+# cliente morre - a tela fica sem campo de senha e so sai por TTY. O swaylock
+# valida pela PAM via unix_chkpwd (setuid) e nao depende do bus pra desenhar.
+# swayidle proprio, fora do bloco do shellcord: aquele e gerado por
+# "shellcord install sway" e seria sobrescrito na proxima execucao.
+# O -w segura o inibidor do logind ate o lock subir; o -f do swaylock
+# devolve o controle na hora, entao a suspensao nao fica esperando.
+# Mod+Alt+l continua abrindo o lock do Noctalia, de proposito (2026-11-23).
+exec swayidle -w before-sleep 'swaylock -f'
 
 # Novas janelas em espiral: alterna o split h/v conforme a proporção da janela.
 # Layout de telas: perfis em ~/.config/kanshi/config, reaplica no hotplug.
@@ -131,7 +166,7 @@ exec_always pkill -HUP kanshi || kanshi
 
 exec autotiling
 # Shell: barra, launcher, notificações, seletor de wallpaper e paleta.
-exec noctalia
+# Iniciado junto com o audio-reset, la em cima (ver o porque ali).
 # Replica no greeter a foto de usuario escolhida no Noctalia. O Noctalia tem hook
 # de wallpaper, cores e modo do tema (ver [hooks] no config.toml dele), mas NAO
 # tem hook de avatar - por isso aqui e um vigia e nao um gatilho.
@@ -284,3 +319,10 @@ include /etc/sway/config.d/*
 exec /home/arthur/go/bin/shellcord daemon
 exec swayidle -w timeout 600 '/home/arthur/go/bin/shellcord away' resume '/home/arthur/go/bin/shellcord back'
 # <<< shellcord <<<
+
+# >>> zapterm >>>
+# zapterm: daemon do WhatsApp no terminal. Conectado o tempo todo para as
+# notificacoes chegarem com a TUI fechada; caminho completo porque o Sway nao
+# le o PATH do fish.
+exec /home/arthur/go/bin/zapterm daemon
+# <<< zapterm <<<

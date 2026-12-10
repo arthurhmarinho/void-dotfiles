@@ -7,6 +7,8 @@ end
 
 # Claude Code e outros binarios locais
 fish_add_path -g $HOME/.local/bin
+# Ferramentas instaladas com "go install" (zapterm, shellcord)
+fish_add_path -g $HOME/go/bin
 
 function fish_greeting
     command -q fastfetch; and fastfetch

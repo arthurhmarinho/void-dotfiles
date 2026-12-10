@@ -47,6 +47,10 @@ Fora dos repositórios:
 - **capitaine-cursors**: compilado do fonte. O `build.sh` precisa de patch para Inkscape 1.4.
 - **shellcord** (`~/go/bin/shellcord`): o `sway/config` e o `fish/config.fish` o
   chamam. Sem ele, apague essas linhas.
+- **zapterm** (`~/go/bin/zapterm`, WhatsApp no terminal): o `sway/config` sobe o
+  daemon e a barra usa o widget `arthurhmarinho/zapterm:unread`, um plugin do
+  Noctalia registrado a partir de `~/GitHub/zapterm/noctalia`. Sem ele, tire o
+  bloco `>>> zapterm >>>` e o widget da lista `end`.
 
 ## Instalar
 

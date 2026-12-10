@@ -32,6 +32,12 @@ while true; do
   else
     printf '[audio-watchdog] %s pilha de audio caiu; reparando\n' "$(date '+%H:%M:%S')"
     "$HOME/.local/bin/audio-reset"
+    # O Noctalia nao reconecta a um PipeWire novo: sem reinicia-lo, o painel de
+    # audio fica em "PipeWire nao esta ativo" e o volume some da barra.
+    if pgrep -x noctalia >/dev/null 2>&1; then
+      pkill -x noctalia; sleep 1
+      setsid -f noctalia >/dev/null 2>&1
+    fi
     sleep 30
   fi
 done

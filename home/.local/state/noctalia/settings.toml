@@ -13,11 +13,11 @@ widget_order = [ "lockscreen-login-box@HDMI-A-1", "lockscreen-login-box@eDP-1" ]
     [lockscreen_widgets.widget."lockscreen-login-box@HDMI-A-1"]
     box_height = 196.0
     box_width = 810.0
-    cx = 960.0
-    cy = 898.0
+    cx = 512.0
+    cy = 638.57781982421875
     output = "HDMI-A-1"
-    placement_height = 1080.0
-    placement_width = 1920.0
+    placement_height = 768.0
+    placement_width = 1024.0
     rotation = 0.0
     type = "login_box"
 
@@ -64,6 +64,24 @@ widget_order = [ "lockscreen-login-box@HDMI-A-1", "lockscreen-login-box@eDP-1" ]
         show_unlock_hint = true
         show_weather = true
 
+[plugins]
+enabled = [ "arthurhmarinho/zapterm" ]
+
+    [[plugins.source]]
+    kind = "git"
+    location = "https://github.com/noctalia-dev/official-plugins"
+    name = "official"
+
+    [[plugins.source]]
+    kind = "git"
+    location = "https://github.com/noctalia-dev/community-plugins"
+    name = "community"
+
+    [[plugins.source]]
+    kind = "path"
+    location = "/home/arthur/GitHub/zapterm/noctalia"
+    name = "zapterm"
+
 [shell]
 avatar_path = "/home/arthur/Downloads/#cyberpunkedgerunners2 #d #capri #cyberpunk2077…(1).jpg"
 
@@ -96,16 +114,16 @@ wallpaper_scheme = "m3-content"
 directory = "/home/arthur/Downloads"
 
     [wallpaper.default]
-    path = "/home/arthur/Downloads/wallpaperflare.com_wallpaper.jpg"
+    path = "/home/arthur/Downloads/M3-MacBook-Pro-Wallpaper-8K.png"
 
     [wallpaper.last]
-    path = "/home/arthur/Downloads/wallpaperflare.com_wallpaper.jpg"
+    path = "/home/arthur/Downloads/M3-MacBook-Pro-Wallpaper-8K.png"
 
     [wallpaper.monitors.HDMI-A-1]
     path = "/home/arthur/Downloads/wallpaperflare.com_wallpaper.jpg"
 
     [wallpaper.monitors.eDP-1]
-    path = "/home/arthur/Downloads/wallpaperflare.com_wallpaper.jpg"
+    path = "/home/arthur/Downloads/M3-MacBook-Pro-Wallpaper-8K.png"
 
     [[wallpaper.favorite]]
     path = "/home/arthur/Downloads/Garota Anime e Supra Azul Pastel.png"
