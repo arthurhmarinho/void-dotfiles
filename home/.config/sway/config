@@ -16,10 +16,10 @@ set $accent #e0533d
 set $urgent #e5a04b
 
 # ------------------------------- aparência -----------------------------------
-font pango:JetBrainsMono Nerd Font 10
+font pango:Inter 10
 
-default_border pixel 2
-default_floating_border pixel 2
+default_border pixel 1
+default_floating_border pixel 1
 smart_borders off
 # ATENCAO: o sway NAO aceita comentario na mesma linha de um comando.
 # "gaps outer 0  # texto" da erro de parse e sobe um swaynag no topo da tela,
@@ -30,8 +30,9 @@ smart_borders off
 # um quadradao colado nas bordas — e so com duas janelas o visual aparecia.
 # NAO zere o outer: sem gap a janela sozinha cobre a saida inteira e o blur do
 # swayfx para de renderizar (o wallpaper volta a aparecer nitido atras dela).
-gaps inner 2
-gaps outer 2
+# Visual macOS (2026-12-10): 10px entre janelas e nas bordas, como o Split View.
+gaps inner 5
+gaps outer 5
 smart_gaps off
 
 #                       borda    fundo  texto   indicador filho
@@ -43,6 +44,18 @@ client.urgent           $urgent  $bg    $fg_hi  $urgent   $urgent
 # Cores geradas pelo Noctalia a partir do wallpaper. Vem por ultimo: sobrescreve
 # os valores de emergencia acima. Se o arquivo nao existir, o sway so avisa.
 include ~/.config/sway/noctalia
+
+# Visual macOS (2026-12-10): o Mac nao tem borda colorida, so um fio claro em
+# volta da janela. Estas linhas vem DEPOIS do include de proposito, para vencer
+# o primary (azul) que o template do Noctalia poe na borda. O foco fica pela
+# sombra mais forte na janela ativa (shadow_inactive_color, na secao swayfx).
+#                       borda      fundo    texto    indicador  filho
+# Cores OPACAS de proposito: com alpha (#ffffff38) a borda deixava o wallpaper
+# atravessar e o fio saia azul em cima do wallpaper do Tahoe.
+client.focused          #636366  #1e1e1e  #f2f2f7  #636366  #636366
+client.focused_inactive #3a3a3c  #1e1e1e  #a1a1a6  #3a3a3c  #3a3a3c
+client.unfocused        #3a3a3c  #1e1e1e  #a1a1a6  #3a3a3c  #3a3a3c
+client.urgent           #ff453a    #1e1e1e  #f2f2f7  #ff453a    #ff453a
 
 # --------------------------------- monitor -----------------------------------
 # Layout de telas e do kanshi (~/.config/kanshi/config), nao daqui: ele casa um
@@ -74,13 +87,19 @@ workspace 10 output eDP-1 $ext
 # Se um dia voltar para o sway puro, COMENTE tudo aqui: cada linha vira erro de
 # parse e sobe um swaynag vermelho no topo roubando ~33px.
 # Voltar atras:  sudo xbps-remove swayfx && sudo xbps-install -S sway
-corner_radius 5
+# 16px: meio-termo entre o Sequoia (10) e o Tahoe (26) — visual macOS 2026-12-10.
+corner_radius 16
 # smart_corner_radius DISABLE: arredonda sempre, inclusive janela sozinha.
 # Com "enable" o Firefox em tela cheia ficava de canto reto.
 smart_corner_radius disable
 shadows enable
-shadow_blur_radius 18
-shadow_color #000000AA
+# Sombra larga e deslocada para baixo, como a do Mac. A janela ativa projeta
+# sombra mais forte que as outras: e o principal sinal de foco agora que a
+# borda e so um fio claro.
+shadow_blur_radius 32
+shadow_offset 0 8
+shadow_color #000000B0
+shadow_inactive_color #00000060
 # Blur. So aparece atras de janela TRANSLUCIDA — ver window.opacity no
 # ~/.config/alacritty/alacritty.toml (0.72). Com janela opaca, ligar blur
 # nao muda nada na tela e so gasta GPU.
@@ -107,6 +126,35 @@ blur_xray disable
 # Ajuste fino aqui; ao vivo e swaymsg '[app_id="firefox"] opacity <n>'.
 for_window [app_id="firefox"] opacity 0.88
 
+# Vidro fosco do Noctalia (visual macOS 2026-12-10). O Noctalia so baixa a
+# opacidade do fundo; quem borra e o swayfx. blur_ignore_transparent e
+# obrigatorio: a superficie do dock e maior que o vidro (sobra espaco para a
+# magnificacao) e a dos paineis inclui a margem da sombra. Sem ele o blur vira
+# um retangulo cinza em volta. Namespaces reais:
+#   swaymsg -r -t get_outputs | jq '.[].layer_shell_surfaces[].namespace'
+# A barra NAO leva corner_radius: tem que preencher ate os cantos da tela.
+layer_effects "noctalia-bar-main" {
+    blur enable; blur_ignore_transparent enable
+}
+layer_effects "noctalia-dock" {
+    blur enable; blur_ignore_transparent enable
+}
+layer_effects "noctalia-panel" {
+    blur enable; blur_ignore_transparent enable
+}
+layer_effects "noctalia-attached-panel" {
+    blur enable; blur_ignore_transparent enable
+}
+layer_effects "noctalia-notification" {
+    blur enable; blur_ignore_transparent enable
+}
+layer_effects "noctalia-osd" {
+    blur enable; blur_ignore_transparent enable
+}
+layer_effects "noctalia-window-switcher" {
+    blur enable; blur_ignore_transparent enable
+}
+
 # --------------------------------- entrada -----------------------------------
 input type:keyboard {
     xkb_layout br
@@ -120,6 +168,10 @@ input type:touchpad {
     dwt enabled
 }
 
+# capitaine-cursors (compilado do fonte em ~/ricing/capitaine-cursors). O cursor do
+# macOS (apple_cursor, em ~/.local/share/icons/macOS) foi testado no visual macOS
+# de 2026-12-10 e descartado a pedido; para usar: troque o nome aqui, no
+# ~/.icons/default/index.theme, nos settings.ini do GTK e no gsettings.
 seat seat0 xcursor_theme capitaine-cursors 24
 
 # ------------------------------ inicialização --------------------------------
@@ -139,7 +191,12 @@ exec dbus-update-activation-environment WAYLAND_DISPLAY DISPLAY SWAYSOCK XDG_CUR
 # nao registra ("Cannot determine user of subject") e o botao de desligar some em
 # silencio: o "loginctl poweroff" sai sem autorizacao e ninguem pede a senha.
 # Por isso agora mata antes de subir, em vez de reaproveitar (2026-11-24).
-exec sh -c '~/.local/bin/audio-reset; pkill -x noctalia; exec noctalia'
+# Log proprio (2026-12-10): sem ele os avisos "unknown setting" do config somem e o
+# Noctalia falha em silencio. Unica forma de depurar chave nao documentada.
+exec sh -c '~/.local/bin/audio-reset; pkill -x noctalia; exec noctalia >>"$HOME/.local/state/noctalia/noctalia.log" 2>&1'
+# Nome do app em foco na barra, estilo macOS: alimenta o plugin macbar do
+# Noctalia (~/.local/share/noctalia-plugins/macbar). Tem pidfile, nao duplica.
+exec ~/.local/bin/appname-watch
 # Vigia: o WirePlumber morre ao voltar da suspensao (fechar a tampa suspende).
 # Sem ele nao ha saida de audio e o Bluetooth nao conecta. Repara sozinho.
 exec ~/.local/bin/audio-watchdog
@@ -207,6 +264,11 @@ bindsym $mod+Shift+s     exec noctalia msg settings-toggle
 bindsym $mod+comma       exec noctalia msg settings-toggle
 bindsym $mod+Shift+e     exec noctalia msg panel-toggle session
 bindsym $mod+Alt+l       exec noctalia msg session lock
+# Cmd+Tab do Mac: alternador de janelas do Noctalia, em ordem de uso (mru).
+bindsym Alt+Tab          exec noctalia msg window-switcher
+# Option+Cmd+D do Mac: mostra/esconde o dock. O estado PERSISTE (o Noctalia grava
+# o override), entao escondido continua escondido depois de relogar.
+bindsym $mod+Alt+d       exec noctalia msg dock-toggle
 
 # --- Foco ---
 bindsym $mod+Left  focus left

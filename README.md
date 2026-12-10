@@ -5,13 +5,15 @@ Tela `eDP-1` 1920x1080, monitor externo AOC 24G4 por cima (via kanshi), teclado 
 
 | Peça | O que é |
 |---|---|
-| Compositor | **SwayFX** 0.6 (cantos 10, sombras, blur) + `autotiling` |
+| Visual | inspirado no macOS: barra de menus translúcida (emblema do Void + nome do app em negrito), Dock com magnificação, Spotlight, janelas de cantos 16 |
+| Compositor | **SwayFX** 0.6 (cantos 16, sombra larga, blur no vidro do Noctalia) + `autotiling` |
 | Barra, launcher, painéis, lockscreen | **Noctalia** 5.1 (repo voiders.dev) |
 | Login | SDDM 0.21 + tema SilentSDDM, rodando em `weston --shell=kiosk` (não há Xorg) |
 | Terminal | kitty (padrão, opacidade 0.80) e alacritty (0.72) |
 | Shell | fish + starship + fastfetch |
-| Cores | paleta `Upload`, tirada do wallpaper `wallhaven-pom33m`; o Noctalia gera as cores do starship, sway e kitty |
-| GTK / ícones / cursor | adw-gtk-theme, MacTahoe-grey-dark, capitaine-cursors |
+| Cores | paleta fixa `macOS` (cinzas da Apple e azul `#0A84FF`); o Noctalia gera as cores do starship, sway e kitty |
+| Fonte | Inter (interface) e JetBrainsMono Nerd Font (terminal) |
+| GTK / ícones / cursor | MacTahoe-Dark, MacTahoe-grey-dark, capitaine-cursors |
 | PDF | zathura e sioyek |
 
 ## Estrutura
@@ -28,7 +30,7 @@ sudo xbps-install -S swayfx autotiling kitty alacritty fish-shell starship fastf
   pipewire wireplumber libspa-bluetooth polkit-gnome elogind dbus \
   xdg-desktop-portal-wlr xdg-desktop-portal-gtk \
   grim slurp wl-clipboard brightnessctl playerctl nerd-fonts-ttf \
-  python3-gobject python3-Pillow
+  python3-gobject python3-Pillow font-inter
 ```
 
 - **Noctalia** vem do repositório voiders.dev, não do oficial.
@@ -44,6 +46,7 @@ Fora dos repositórios:
   serve aqui (escreve `[General]` triplicado e ignora o modo wayland).
 - **MacTahoe icons** (vinceliuice) em `~/.local/share/icons`. Use `-t grey`;
   a variante padrão é apagada pelo próprio instalador do cursor.
+- **MacTahoe GTK** (vinceliuice) em `~/.themes`; o `gtk-4.0` aponta para o `gtk-Dark.css` dele.
 - **capitaine-cursors**: compilado do fonte. O `build.sh` precisa de patch para Inkscape 1.4.
 - **shellcord** (`~/go/bin/shellcord`): o `sway/config` e o `fish/config.fish` o
   chamam. Sem ele, apague essas linhas.
@@ -70,6 +73,26 @@ Tela de login sincronizada com o wallpaper e o avatar: crie uma vez, com root,
 e `/usr/share/sddm/faces/arthur.face.icon -> /var/lib/sddm-ricing/avatar.png`.
 A partir daí o `sddm-wallpaper-sync` e o `avatar-sync` cuidam sozinhos.
 
+## Visual macOS
+
+- **Nome do app na barra.** O widget `active_window` do Noctalia só mostra ícone e
+  título da janela ("Configurações — Mozilla Firefox"). O plugin próprio
+  `~/.local/share/noctalia-plugins/macbar` mostra o nome do app ("Firefox"), que o
+  `appname-watch` tira do `.desktop` e empurra por IPC. A fonte do plugin já vem
+  registrada no `settings.toml`; se faltar:
+  `noctalia msg plugins source add macbar path ~/.local/share/noctalia-plugins`
+  e `noctalia msg plugins enable arthurhmarinho/macbar`.
+- **Vidro.** O Noctalia só baixa a opacidade; quem borra é o `layer_effects` do
+  swayfx, com `blur_ignore_transparent`.
+- **Emblema do Void** recortado do `/usr/share/void-artwork/void-logo.svg` (pacote
+  `void-artwork`), sem o texto e em branco.
+
+| Atalho | Faz |
+|---|---|
+| `Super+Espaço` | Spotlight (launcher do Noctalia) |
+| `Alt+Tab` | alternador de janelas, por ordem de uso |
+| `Super+Alt+D` | mostra/esconde o dock (o estado persiste entre logins) |
+
 ## Ajustes específicos desta máquina
 
 - `kanshi/config`: perfis casados pelo EDID do AOC 24G4. Em outro monitor, troque.
@@ -87,6 +110,7 @@ A partir daí o `sddm-wallpaper-sync` e o `avatar-sync` cuidam sozinhos.
 | `sddm-wallpaper-sync` | hook `wallpaper_changed`: copia o wallpaper para a tela de login |
 | `audio-reset`, `audio-watchdog` | sobem e vigiam pipewire/wireplumber (sem systemd) |
 | `rollback-gtk-mactahoe` | desfaz o tema GTK MacTahoe |
+| `appname-watch` | nome do app em foco para a barra (plugin `macbar`) |
 
 ## Armadilhas
 
@@ -96,3 +120,9 @@ A partir daí o `sddm-wallpaper-sync` e o `avatar-sync` cuidam sozinhos.
 - O sway não aceita comentário na mesma linha de um comando. Valide com
   `sway --validate -c ~/.config/sway/config`, porque o `swaymsg reload` não acusa o erro.
 - Erros de config do Noctalia aparecem em `~/.local/state/noctalia/noctalia.log`.
+- **Sombra do Noctalia + blur do swayfx = halo escuro retangular.** A sombra tem alpha
+  acima de zero, então o `blur_ignore_transparent` também borra a faixa dela. Por
+  isso o dock e os painéis estão com `shadow = false`.
+- Borda de janela com alpha deixa o wallpaper atravessar e sai colorida: use cinza opaco.
+- O Noctalia guarda imagem em cache pelo caminho. Ao regerar o emblema ou o avatar,
+  salve com outro nome.

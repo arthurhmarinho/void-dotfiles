@@ -31,7 +31,8 @@ done
 
 chmod +x "$HOME"/.local/bin/audio-reset "$HOME"/.local/bin/audio-watchdog \
          "$HOME"/.local/bin/avatar-sync "$HOME"/.local/bin/avatar-watch \
-         "$HOME"/.local/bin/sddm-wallpaper-sync "$HOME"/.local/bin/rollback-gtk-mactahoe
+         "$HOME"/.local/bin/sddm-wallpaper-sync "$HOME"/.local/bin/rollback-gtk-mactahoe \
+         "$HOME"/.local/bin/appname-watch
 
 [ -d "$BACKUP" ] && echo "Backup do que foi substituido: $BACKUP"
 

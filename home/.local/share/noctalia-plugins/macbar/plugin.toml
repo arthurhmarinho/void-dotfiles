@@ -1,0 +1,20 @@
+# Nome do app em foco na barra, como o da barra de menus do Mac ("Firefox",
+# "Arquivos", "kitty") em vez do titulo da janela. O widget nativo
+# active_window so sabe mostrar icone e/ou titulo.
+# Quem descobre o app e o ~/.local/bin/appname-watch: ele assina os eventos de
+# janela do sway e empurra o nome por IPC. O widget so desenha.
+
+id = "arthurhmarinho/macbar"
+name = "macbar"
+version = "1.0.0"
+plugin_api = 30
+author = "arthurhmarinho"
+license = "GPL-3.0"
+dependencies = []
+tags = ["sway", "macos"]
+icon = "app-window"
+description = "Nome do app em foco na barra, estilo barra de menus do macOS."
+
+[[widget]]
+id = "app"
+entry = "app.luau"

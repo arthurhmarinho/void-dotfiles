@@ -1,0 +1,148 @@
+#!/usr/bin/env python3
+"""Nome do app em foco para a barra do Noctalia (visual macOS, 2026-12-10).
+
+O widget nativo active_window do Noctalia 5.1 so mostra icone e/ou titulo da
+janela ("Configuracoes — Mozilla Firefox"). A barra de menus do Mac mostra o
+NOME DO APP ("Firefox"). Este vigia assina os eventos do sway e empurra o nome
+para o plugin ~/.local/share/noctalia-plugins/macbar por IPC.
+
+O nome sai do Name[pt_BR] (ou Name) do .desktop do app, achado pelo app_id
+(Wayland) ou pela classe (Xwayland). Sem janela em foco, mostra "Finder", como
+o Mac faz na area de trabalho.
+
+Uso:
+  appname-watch          vigia (exec no ~/.config/sway/config; pidfile)
+  appname-watch --once   imprime o nome atual e sai (o widget chama ao carregar)
+"""
+import configparser
+import glob
+import json
+import os
+import subprocess
+import sys
+
+PLUGIN = "arthurhmarinho/macbar:app"
+DESKTOP_VAZIO = "Finder"
+PIDFILE = os.path.join(os.environ.get("XDG_RUNTIME_DIR", "/tmp"), "appname-watch.pid")
+
+DIRS = [
+    os.path.expanduser("~/.local/share/applications"),
+    os.path.expanduser("~/.local/share/flatpak/exports/share/applications"),
+    "/var/lib/flatpak/exports/share/applications",
+    "/usr/local/share/applications",
+    "/usr/share/applications",
+]
+
+
+def carregar_desktops():
+    """Indice {chave minuscula: nome}. Chaves: nome do arquivo, ultimo pedaco
+    do id reverso (com.spotify.Client -> client, spotify) e StartupWMClass."""
+    idx = {}
+    for d in reversed(DIRS):  # os primeiros da lista vencem
+        for path in glob.glob(os.path.join(d, "*.desktop")):
+            cp = configparser.RawConfigParser(strict=False, interpolation=None)
+            try:
+                cp.read(path, encoding="utf-8")
+                sec = cp["Desktop Entry"]
+            except Exception:
+                continue
+            if sec.get("NoDisplay", "").lower() == "true" and "Name" not in sec:
+                continue
+            nome = sec.get("Name[pt_BR]") or sec.get("Name[pt]") or sec.get("Name")
+            if not nome:
+                continue
+            base = os.path.basename(path)[: -len(".desktop")]
+            chaves = {base.lower()}
+            partes = base.lower().split(".")
+            if len(partes) > 1:
+                chaves.update(p for p in partes[1:] if len(p) > 2)
+            wm = sec.get("StartupWMClass")
+            if wm:
+                chaves.add(wm.lower())
+            for c in chaves:
+                # nome exato do arquivo sempre vence chaves derivadas
+                if c == base.lower() or c not in idx:
+                    idx[c] = nome
+    return idx
+
+
+IDX = carregar_desktops()
+
+
+def focado(no):
+    if no.get("focused") and no.get("type") in ("con", "floating_con"):
+        return no
+    for filho in no.get("nodes", []) + no.get("floating_nodes", []):
+        r = focado(filho)
+        if r:
+            return r
+    return None
+
+
+def nome_do_app(janela):
+    if not janela:
+        return DESKTOP_VAZIO
+    app_id = janela.get("app_id") or (janela.get("window_properties") or {}).get("class") or ""
+    if not app_id:
+        return DESKTOP_VAZIO
+    a = app_id.lower()
+    for chave in (a, a.split(".")[-1]):
+        if chave in IDX:
+            return IDX[chave]
+    # sem .desktop: "org.exemplo.meu-app" -> "Meu-app"
+    return app_id.split(".")[-1][:1].upper() + app_id.split(".")[-1][1:]
+
+
+def nome_atual():
+    arvore = json.loads(subprocess.check_output(["swaymsg", "-r", "-t", "get_tree"]))
+    return nome_do_app(focado(arvore))
+
+
+def empurrar(nome):
+    subprocess.run(
+        ["noctalia", "msg", "plugin", PLUGIN, "all", "set", nome],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=5,
+    )
+
+
+def ja_rodando():
+    try:
+        pid = int(open(PIDFILE).read().strip())
+        os.kill(pid, 0)
+        return open(f"/proc/{pid}/cmdline", "rb").read().find(b"appname-watch") >= 0
+    except Exception:
+        return False
+
+
+def vigiar():
+    if ja_rodando():
+        return
+    with open(PIDFILE, "w") as f:
+        f.write(str(os.getpid()))
+    ultimo = None
+    proc = subprocess.Popen(
+        ["swaymsg", "-r", "-m", "-t", "subscribe", '["window","workspace"]'],
+        stdout=subprocess.PIPE, text=True,
+    )
+    for linha in proc.stdout:
+        try:
+            ev = json.loads(linha)
+        except ValueError:
+            continue
+        # titulo e marcas nao mudam o app; ignora para nao refazer a arvore a toa
+        if ev.get("change") not in ("focus", "close", "new", "move", "init", "empty"):
+            continue
+        try:
+            nome = nome_atual()
+        except Exception:
+            continue
+        if nome != ultimo:
+            empurrar(nome)
+            ultimo = nome
+
+
+if __name__ == "__main__":
+    if "--once" in sys.argv:
+        print(nome_atual())
+    else:
+        vigiar()

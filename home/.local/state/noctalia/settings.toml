@@ -65,7 +65,7 @@ widget_order = [ "lockscreen-login-box@HDMI-A-1", "lockscreen-login-box@eDP-1" ]
         show_weather = true
 
 [plugins]
-enabled = [ "arthurhmarinho/zapterm" ]
+enabled = [ "arthurhmarinho/zapterm", "arthurhmarinho/macbar" ]
 
     [[plugins.source]]
     kind = "git"
@@ -81,6 +81,11 @@ enabled = [ "arthurhmarinho/zapterm" ]
     kind = "path"
     location = "/home/arthur/GitHub/zapterm/noctalia"
     name = "zapterm"
+
+    [[plugins.source]]
+    kind = "path"
+    location = "/home/arthur/.local/share/noctalia-plugins"
+    name = "macbar"
 
 [shell]
 avatar_path = "/home/arthur/Downloads/#cyberpunkedgerunners2 #d #capri #cyberpunk2077…(1).jpg"
@@ -105,9 +110,9 @@ avatar_path = "/home/arthur/Downloads/#cyberpunkedgerunners2 #d #capri #cyberpun
 [theme]
 builtin = "Kanagawa"
 community_palette = "Oxocarbon"
-custom_palette = "Upload"
+custom_palette = "macOS"
 mode = "dark"
-source = "wallpaper"
+source = "custom"
 wallpaper_scheme = "m3-content"
 
 [wallpaper]

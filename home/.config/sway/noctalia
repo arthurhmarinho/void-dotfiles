@@ -1,12 +1,12 @@
-set $primary            #ffb4a8
-set $on_primary         #690000
-set $secondary          #ffb4a8
-set $tertiary           #ebc077
-set $error              #ffb4ab
-set $surface            #1d100e
-set $on_surface         #f8dcd8
-set $on_surface_variant #e3beb8
-set $outline            #aa8984
+set $primary            #0a84ff
+set $on_primary         #ffffff
+set $secondary          #98989d
+set $tertiary           #bf5af2
+set $error              #ff453a
+set $surface            #1e1e1e
+set $on_surface         #f2f2f7
+set $on_surface_variant #a1a1a6
+set $outline            #68686b
 
 ## Window Colours
 # class                 border    backgr.   text                indicator  child_border

@@ -6,9 +6,9 @@
         "source": "void",
         "type": "builtin",
         "color": {
-            "1": "#f8dcd8",
-            "2": "#ffb4a8",
-            "3": "#aa8984"
+            "1": "#f2f2f7",
+            "2": "#0a84ff",
+            "3": "#68686b"
         },
         "padding": {
             "top": 1,
@@ -18,8 +18,8 @@
     "display": {
         "separator": " ",
         "color": {
-            "keys": "#ffb4a8",
-            "title": "#f8dcd8"
+            "keys": "#0a84ff",
+            "title": "#f2f2f7"
         }
     },
     "modules": [

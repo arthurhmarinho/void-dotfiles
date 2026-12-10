@@ -1,112 +1,133 @@
+# =============================================================================
+#  Noctalia — visual macOS (2026-12-10)
+#  Backup do visual anterior (barra em ilhas, paleta do wallpaper):
+#  ~/.config-backup-macos-2026-12-10/noctalia/config.toml
+#  Erros de config so aparecem no log: ~/.local/state/noctalia/noctalia.log
+#  ("X: unknown setting" com arquivo:linha). Sem o log ele falha em silencio.
+# =============================================================================
+
 [shell]
 avatar_path = "~/Pictures/avatar.png"
 polkit_agent = true   # o polkit-gnome do wrapper morre (sobe antes do compositor); este sobe com o shell
-font_family  = "JetBrainsMono Nerd Font"
+font_family  = "Inter"         # substituto livre do SF Pro (pacote font-inter)
+corner_radius_scale = 1.25     # paineis e cards mais arredondados, como no Tahoe
+time_format = "{:%H:%M}"
+
+[shell.shadow]
+direction = "down"
+alpha     = 0.45
 
 [shell.panel]
-# ATENCAO: painel "attached" herda o [bar.*] background_opacity, que aqui e 0.0 — ficava
-# literalmente vazado, mostrando a janela de tras. Painel "floating" (= detached no codigo)
-# pega a opacidade do transparency_mode e nao da barra, entao a barra segue transparente.
-# open_near_click = true FORCA o modo colado mesmo com placement floating: tem que ser false.
-transparency_mode              = "solid"     # solid | soft | glass
-control_center_placement       = "attached"
+# glass = paineis translucidos; o blur de verdade vem do swayfx (layer_effects
+# no ~/.config/sway/config), o Noctalia so baixa a opacidade do fundo.
+transparency_mode              = "glass"
+borders                        = true
+shadow                         = false   # sombra + blur do swayfx = halo escuro em volta (igual ao dock)
+# Spotlight: launcher flutuante, no alto e no centro da tela.
+launcher_placement             = "floating"
+launcher_position              = "top_center"
+# Central de Controle do Mac: cai do canto direito, sob o icone dela na barra.
+control_center_placement       = "floating"
+control_center_position        = "top_right"
+open_near_click_control_center = false
 wallpaper_placement            = "floating"
 session_placement              = "floating"
-# control_center_position nao esta no example.toml, mas existe no binario.
-# Sem ele o painel flutuante cai no centro da tela; top_right = sob o widget do avatar.
-#control_center_position nao se aplica a painel attached
-open_near_click_control_center = true   # abre sob o avatar, colado na barra
+
+[shell.launcher]
+categories = false             # Spotlight nao tem abas de categoria
+compact    = false
+show_app_origin_indicator = false
+
+[shell.window_switcher]
+mru = true                     # Alt+Tab pela ordem de uso, como o Cmd+Tab
 
 [wallpaper]
 directory = "~/Downloads"
 
 [theme]
-mode              = "dark"
-source            = "wallpaper"   # gera a paleta a partir do wallpaper escolhido
-wallpaper_scheme  = "m3-content"  # m3-tonal-spot | m3-content | vibrant | faithful | muted ...
-pure_black_dark   = false     # false = usa o mSurface da paleta em vez de forcar preto puro
+mode   = "dark"
+source = "custom"              # paleta fixa macOS (palettes/macOS.json), nao muda com o wallpaper
+# ATENCAO: a paleta ATIVA mora no ~/.local/state/noctalia/settings.toml e sobrepoe isto.
+# Para trocar de verdade: noctalia msg color-scheme-set custom macOS
 
 [theme.templates]
 enable_builtin_templates = true
-builtin_ids = ["starship", "sway", "kitty"]   # kitty: cores do terminal seguem o wallpaper.
-                                              # Seguro: o template so escreve themes/noctalia.conf
-                                              # e acrescenta um include; nao sobrescreve o kitty.conf.
+builtin_ids = ["starship", "sway", "kitty"]   # kitty: so escreve themes/noctalia.conf + include
 
-# ─────────────────────────── Barra minimalista ───────────────────────────
-# Barra opaca, cheia ate os cantos. Os widgets se agrupam em "ilhas": capsule on
-# com widget_spacing = 0 faz as capsulas vizinhas se fundirem num bloco continuo,
-# e cada lane (start/center/end) vira uma ilha separada.
+# Template de usuario: o fastfetch nao tem template embutido no Noctalia.
+[theme.templates.user.fastfetch]
+input_path  = "~/.config/noctalia/templates/fastfetch.jsonc"
+output_path = "~/.config/fastfetch/config.jsonc"
+
+# ─────────────────────────── Barra de menus ───────────────────────────
+# Retangulo chapado e translucido de ponta a ponta, como a barra de menus do Mac.
+# Esquerda: emblema do Void + nome do app em foco. Direita: icones de status, Spotlight,
+# Central de Controle e relogio de uma linha ("qua 10 dez 14:32").
+# O blur atras dela e do swayfx: layer_effects "noctalia-bar-main".
+# start/center/end tem que vir ANTES de qualquer sub-tabela [bar.main.*].
 [bar.main]
-position           = "top"
-background_opacity = 1.0
-thickness          = 28
-radius             = 14
-concave_edge_corners = true
-radius_top_left     = 0
-radius_top_right    = 0
-radius_bottom_left  = 14
-radius_bottom_right = 14
-margin_ends        = 0
-margin_edge        = 0
-padding            = 14       # afasta as ilhas das bordas da barra (o fundo da barra segue ate os cantos)
-widget_spacing     = 0        # 0 = capsulas coladas = ilha unica por lane
-font_scale         = 0.95     # compensa o scale acima para o texto nao sumir
-font_weight        = "medium"
-scale              = 0.70     # encolhe bolinhas e icones; nao existe chave de tamanho no widget workspaces
-shadow             = false
-reserve_space      = true
+position             = "top"
+thickness            = 28
+background_opacity   = 0.55
+radius               = 0
+concave_edge_corners = false
+margin_ends          = 0
+margin_edge          = 0
+padding              = 12
+widget_spacing       = 14
+scale                = 1.0
+font_scale           = 1.0
+font_weight          = "regular"
+shadow               = false
+reserve_space        = true
+capsule              = false
+color                = "on_surface"
 
-color  = "on_surface_variant"
-
-capsule           = true
-capsule_fill      = "outline" # papel claro da paleta, rebaixado pela opacidade abaixo.
-                              # "surface_variant" era indistinguivel do fundo e "hover",
-                              # nesta paleta gerada do wallpaper, vinha laranja berrante.
-capsule_opacity   = 0.15      # so um veu: a ilha fica proxima da barra, nao destacada
-capsule_thickness = 20
-capsule_padding   = 10
-# capsule_radius omitido = raio de pilula automatico, acompanhando o seletor de workspaces
-# capsule_border omitido = sem linha divisoria: a ilha fica continua
-
-start  = ["cpu", "temp", "ram", "network", "media"]
-center = ["workspaces"]
-end    = ["arthurhmarinho/zapterm:unread", "battery", "date", "user"]
+start  = ["logo", "arthurhmarinho/macbar:app"]
+center = []
+end    = ["arthurhmarinho/zapterm:unread", "tray", "workspaces", "volume", "network", "battery", "spotlight", "control-center", "date"]
 
 # ─────────────────────────── Widgets ───────────────────────────
-# Instancias de sysmon. O padrao [widget.<instancia>] + type = "<tipo>" e o mesmo
-# ja usado por date/time (type = "clock").
-# A chave e "display" (nao "metric"/"mode"/"source"). Valores validos incluem
-# cpu-usage, cpu-temp, cpu-freq, ram-used, ram-percent, swap-percent,
-# disk-used, disk-free, net-rx, net-tx, gpu-usage, gpu-temp, gpu-vram.
-[widget.cpu]
-type    = "sysmon"
+[widget.logo]
+# Emblema do Void no lugar da maca (pedido do Arthur, 2026-12-10). Recortado do
+# /usr/share/void-artwork/void-logo.svg sem o texto "VOID", que vira borrao em 16px.
+# Fonte em ~/.local/share/noctalia-plugins/assets/void-emblem.svg (PNG gerado com
+# inkscape -w 64). Branco no proprio arquivo, por isso sem colorize.
+# O Noctalia faz cache da imagem PELO CAMINHO: ao regerar, salve com outro nome.
+type   = "custom_button"
+custom_image = "~/.local/share/noctalia-plugins/assets/void-logo-bar.png"
+custom_image_colorize = false
 
-[widget.temp]
-type    = "sysmon"
+[widget.logo.actions]
+left = "panel-toggle session"          # menu de desligar, reiniciar, bloquear (o "menu da maca")
 
-[widget.ram]
-type    = "sysmon"
+[widget.app]
+# NAO esta nas lanes: o active_window nativo so mostra icone/titulo da janela.
+# O nome do app vem do plugin macbar (~/.local/share/noctalia-plugins/macbar),
+# alimentado pelo ~/.local/bin/appname-watch.
+type        = "active_window"
+font_weight = 700                      # peso aceita numero (100-900); "bold"/"semibold" sao recusados
+
+[widget.spotlight]
+type  = "launcher"
+glyph = "search"
+
+[widget.control-center]
+glyph = "adjustments-horizontal"       # o "dois interruptores" da Central de Controle
 
 [widget.workspaces]
-style          = "regular"    # "regular" + rotulo sem icone = pilula no ativo, pontinho no resto
-                              # (so existem dois estilos: minimal e regular; "dots" e do dock)
+style          = "regular"             # pilula no ativo, pontinho nos outros (nao ha Spaces na barra do Mac)
 show_icons     = false
 show_labels    = false
-# label_source irrelevante sem rotulo: o estilo "minimal" sem labels vira pontinhos
-#label_source   = "id"
-focused_color  = "primary"
+focused_color  = "on_surface"
 occupied_color = "on_surface_variant"
-empty_color    = "on_surface_variant"
+empty_color    = "outline"
 
 [widget.network]
-show_label = false            # so o icone: o SSID ocupava meia barra
-color      = "primary"          # destaque coral do wallpaper
+show_label = false
 
 [widget.volume]
-show_label = true
-
-[widget.brightness]
-show_label = true
+show_label = false
 
 [widget.battery]
 show_label    = true
@@ -114,39 +135,88 @@ label_content = "percent"
 
 [widget.date]
 type   = "clock"
-format = "{:%H:%M}\n{:%d %b}"   # duas linhas: hora em cima, data embaixo
-# font_scale e scale POR WIDGET existem (nao documentados) e multiplicam os da barra.
-# Sem isso o relogio ficava ilegivel na tela do notebook, porque a barra esta em
-# scale 0.70 para as bolinhas de workspace nao ficarem gigantes.
-font_scale = 1.6
+format = "{:%a %d %b  %H:%M}"          # %a/%b seguem o locale pt_BR: "qua 10 dez  14:32"
 
 [widget.time]
 type   = "clock"
 format = "{:%H:%M}"
 
+# Fora das lanes de proposito (o Mac nao mostra foto na barra), mas MANTIDO:
+# o ~/.local/bin/avatar-sync reescreve a linha custom_image abaixo e o
+# avatar-watch avisa quando nao acha.
 [widget.user]
 type   = "custom_button"
-# Caminho FIXO mantido pelo ~/.local/bin/avatar-sync a partir do [shell] avatar_path.
-# O custom_button nao le o avatar_path sozinho; sem esta indirecao a barra ficava
-# presa na foto antiga enquanto o greeter ja mostrava a nova.
 custom_image = "~/.cache/noctalia-avatar-1b87f7ca.png"
 custom_image_colorize = false
 label  = "arthur"
-color  = "primary"            # destaque coral do wallpaper
+color  = "primary"
 
 [widget.user.actions]
-left = "panel-toggle control-center"   # a "coruja": mesmo painel do widget control-center
+left = "panel-toggle control-center"
 
-# Template de usuario: o fastfetch nao tem template embutido no Noctalia,
-# entao o config.jsonc dele e gerado a partir de templates/fastfetch.jsonc.
-[theme.templates.user.fastfetch]
-input_path  = "~/.config/noctalia/templates/fastfetch.jsonc"
-output_path = "~/.config/fastfetch/config.jsonc"
+# ─────────────────────────── Dock ───────────────────────────
+# Dock do Mac: vidro fosco, cantos grandes, icones a 48px com magnificacao e
+# bolinha embaixo dos apps abertos. O blur e do swayfx (layer_effects
+# "noctalia-dock" com blur_ignore_transparent, senao borraria a area da
+# magnificacao inteira como um retangulo).
+# Custo: reserve_space come ~70px de altura da tela no tiling.
+[dock]
+enabled             = true
+position            = "bottom"
+icon_size           = 48
+main_axis_padding   = 10
+cross_axis_padding  = 6
+item_spacing        = 6
+background_opacity  = 0.28
+radius              = 20
+radius_top_left     = 20
+radius_top_right    = 20
+radius_bottom_left  = 20
+radius_bottom_right = 20
+margin_ends         = 0
+margin_edge         = 6
+shadow              = false             # sombra semi-transparente + blur do swayfx = halo borrado em volta do dock
+border              = "#ffffff30"       # fio branco sutil em volta do vidro (aceita hex com alpha)
+show_running        = true
+auto_hide           = false
+reserve_space       = true
+layer               = "top"
+active_scale        = 1.0
+inactive_scale      = 1.0
+magnification       = true
+magnification_scale = 1.5
+active_opacity      = 1.0
+inactive_opacity    = 1.0
+show_dots           = true
+show_instance_count = false
+launcher_position   = "start"           # botao de grade no comeco, no lugar do Finder/Launchpad
+launcher_icon       = "layout-grid"
+active_monitor_only = false
+pinned = [
+    "org.gnome.Nautilus",
+    "firefox",
+    "kitty",
+    "dev.zed.Zed",
+    "md.obsidian.Obsidian",
+    "com.spotify.Client",
+    "com.discordapp.Discord",
+    "io.github.shiftey.Desktop",
+    "org.onlyoffice.desktopeditors",
+]
 
+# ─────────────────────────── Notificacoes e OSD ───────────────────────────
+[notification]
+background_opacity = 0.80
+offset_x = 12
+offset_y = 8
 
+[osd]
+position = "top_right"
+background_opacity = 0.80
+offset_x = 12
+offset_y = 8
 
 # ─────────────────────────── Clima ───────────────────────────
-# O card de clima do control center usa as coordenadas resolvidas por [location].
 [weather]
 enabled         = true
 unit            = "celsius"
@@ -155,24 +225,16 @@ refresh_minutes = 30
 [location]
 auto_locate = true            # resolve pelo IP; precisao = cidade do provedor
 
-# Mantem a tela de login com o mesmo wallpaper e paleta do desktop.
-# Sem isso, o greeter guarda uma copia estatica da ultima sincronizacao manual.
+# Mantem a tela de login com o mesmo wallpaper do desktop.
 [hooks]
-# A tela de login agora e o SilentSDDM, nao o noctalia-greeter. O tema do SDDM tem
-# paleta propria, entao colors_changed/theme_mode_changed nao se aplicam mais - se um
-# dia voltarmos ao greetd+noctalia-greeter, restaure os tres apontando para
-# "noctalia msg greeter-sync".
+# A tela de login e o SilentSDDM, nao o noctalia-greeter. O tema do SDDM tem
+# paleta propria, entao colors_changed/theme_mode_changed nao se aplicam.
 # Caminho absoluto de proposito: nao confie em expansao de ~ dentro desta config.
 wallpaper_changed = "/home/arthur/.local/bin/sddm-wallpaper-sync"
 
 # ─────────────────────── Control Center ───────────────────────
 # O layout da aba Home e fixo no binario: so da para escolher os atalhos (ate 6)
-# e o card de eventos do calendario. Sondei layout/cards/widgets/show_profile —
-# todas "unknown setting".
-#
-# Cortei de 6 para 4 atalhos: a grade vira 2x2 e o painel encurta. "Nao Perturbe"
-# ja esta na aba de notificacoes e "Energia" no botao de power do cabecalho —
-# eram duplicatas ocupando espaco.
+# e o card de eventos do calendario.
 [[control_center.shortcuts]]
 type = "wifi"
 [[control_center.shortcuts]]
@@ -183,18 +245,11 @@ type = "caffeine"
 type = "nightlight"
 
 [control_center.calendar]
-# Sem conta de calendario configurada aqui, o card de eventos fica sempre vazio.
 show_events_card  = false
 show_week_numbers = false
 
 [control_center]
-# A UNICA chave de layout que existe aqui. show_weather/show_forecast/show_media/
-# show_session_buttons existem no binario, mas pertencem ao login_box do lockscreen
-# (ver [lockscreen_widgets] no settings.toml), nao ao control center.
-show_shortcut_labels = false  # botoes so com icone, como na referencia
+show_shortcut_labels = true   # o Mac mostra o nome embaixo de cada controle
 
 # Fixados do launcher: a lista mora no ~/.local/state/noctalia/settings.toml, que o
-# Noctalia REESCREVE sozinho. Declarar [shell.launcher] pinned aqui funciona (ele
-# absorve e grava no settings.toml), mas nao e a fonte da verdade depois disso, e na
-# absorcao ele reordena e pode descartar entradas — descartou o "Alacritty".
-# Para editar o settings.toml a mao: pare o Noctalia, edite, suba de novo.
+# Noctalia REESCREVE sozinho. Para editar a mao: pare o Noctalia, edite, suba de novo.
