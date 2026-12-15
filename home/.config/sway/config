@@ -105,12 +105,12 @@ shadow_inactive_color #00000060
 # nao muda nada na tela e so gasta GPU.
 blur enable
 blur_passes 4
-blur_radius 9
+blur_radius 10
 # Ruido leve quebra o "banding" que passes alto cria em gradientes.
-blur_noise 0.02
-blur_brightness 0.8
-blur_contrast 1.0
-blur_saturation 1.1
+blur_noise 0.015
+blur_brightness 0.96
+blur_contrast 1.05
+blur_saturation 1.35
 # xray desligado: borra o wallpaper/janelas de tras. Ligado, borraria so o
 # wallpaper e ignoraria as janelas abaixo.
 blur_xray disable
