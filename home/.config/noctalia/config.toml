@@ -68,9 +68,8 @@ output_path = "~/.config/fastfetch/config.jsonc"
 [bar.main]
 position             = "top"
 thickness            = 28
-background_opacity   = 0.18
-border               = "#ffffff22"
-border_width         = 0.75
+background_opacity   = 0.0
+border_width         = 0.0
 radius               = 0
 concave_edge_corners = false
 margin_ends          = 0
@@ -87,7 +86,7 @@ color                = "on_surface"
 
 start  = ["logo", "arthurhmarinho/macbar:app"]
 center = []
-end    = ["arthurhmarinho/zapterm:unread", "tray", "workspaces", "volume", "network", "battery", "spotlight", "control-center", "date"]
+end    = ["arthurhmarinho/zapterm:unread", "tray", "workspaces", "volume", "network", "battery", "spotlight", "control-center", "date", "user"]
 
 # ─────────────────────────── Widgets ───────────────────────────
 [widget.logo]
@@ -169,16 +168,17 @@ icon_size           = 38
 main_axis_padding   = 10
 cross_axis_padding  = 6
 item_spacing        = 5
-background_opacity  = 0.22
-radius = 20
-radius_top_left = 20
-radius_top_right = 20
-radius_bottom_left = 20
-radius_bottom_right = 20
+background_opacity  = 0.12
+radius = 22
+radius_top_left = 22
+radius_top_right = 22
+radius_bottom_left = 22
+radius_bottom_right = 22
+concave_edge_corners = false
 margin_ends         = 0
 margin_edge         = 8
 shadow              = false             # sombra semi-transparente + blur do swayfx = halo borrado em volta do dock
-border              = "#ffffff4d"       # fio branco especular em volta do vidro (aceita hex com alpha)
+border              = "#ffffff59"       # fio branco especular em volta do vidro (aceita hex com alpha)
 border_width        = 1.0
 show_running        = true
 auto_hide           = false
