@@ -68,7 +68,9 @@ output_path = "~/.config/fastfetch/config.jsonc"
 [bar.main]
 position             = "top"
 thickness            = 28
-background_opacity   = 0.55
+background_opacity   = 0.18
+border               = "#ffffff22"
+border_width         = 0.75
 radius               = 0
 concave_edge_corners = false
 margin_ends          = 0
@@ -164,19 +166,20 @@ left = "panel-toggle control-center"
 enabled             = true
 position            = "bottom"
 icon_size           = 38
-main_axis_padding   = 8
-cross_axis_padding  = 5
-item_spacing        = 4
-background_opacity  = 0.28
-radius = 16
-radius_top_left = 16
-radius_top_right = 16
-radius_bottom_left = 16
-radius_bottom_right = 16
+main_axis_padding   = 10
+cross_axis_padding  = 6
+item_spacing        = 5
+background_opacity  = 0.22
+radius = 20
+radius_top_left = 20
+radius_top_right = 20
+radius_bottom_left = 20
+radius_bottom_right = 20
 margin_ends         = 0
-margin_edge         = 5
+margin_edge         = 8
 shadow              = false             # sombra semi-transparente + blur do swayfx = halo borrado em volta do dock
-border              = "#ffffff30"       # fio branco sutil em volta do vidro (aceita hex com alpha)
+border              = "#ffffff4d"       # fio branco especular em volta do vidro (aceita hex com alpha)
+border_width        = 1.0
 show_running        = true
 auto_hide           = false
 reserve_space       = true
@@ -206,13 +209,13 @@ pinned = [
 
 # ─────────────────────────── Notificacoes e OSD ───────────────────────────
 [notification]
-background_opacity = 0.80
+background_opacity = 0.65
 offset_x = 12
 offset_y = 8
 
 [osd]
 position = "top_right"
-background_opacity = 0.80
+background_opacity = 0.65
 offset_x = 12
 offset_y = 8
 
